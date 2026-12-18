@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>mc-monitor UI 重设计方案 · v1.6.3 基线</title>
+<style>
+    :root, html[data-theme="light"] {
+        --bg: #f5f6fa;
+        --surface: #ffffff;
+        --surface-2: #eff2f8;
+        --surface-3: #e6eaf3;
+        --border: #e3e7f0;
+        --border-strong: #ccd3e2;
+        --text: #1b1f3b;
+        --muted: #5f6787;
+        --faint: #8a92ac;
+        --primary: #4b5bb0;
+        --primary-hover: #3c4a97;
+        --accent: #6c8dff;
+        --ok: #15803d;   --ok-bg: #e9f8ee;  --ok-br: #bfe7cd;
+        --bad: #b42318;  --bad-bg: #fdecea; --bad-br: #f5c8c2;
+        --warn: #b45309; --warn-bg: #fdf4e3; --warn-br: #f2ddb4;
+        --info: #1d4ed8; --info-bg: #eaeffd; --info-br: #c8d6f8;
+        --shadow-1: 0 1px 2px rgba(27, 31, 59, 0.06);
+        --shadow-2: 0 8px 24px rgba(27, 31, 59, 0.08);
+        --code-bg: #f3f5fb;
+        --code-text: #2d3663;
+    }
+    html[data-theme="dark"] {
+        --bg: #101320;
+        --surface: #171b2b;
+        --surface-2: #1f2438;
+        --surface-3: #262c43;
+        --border: #2b3147;
+        --border-strong: #3c4459;
+        --text: #e7eaf3;
+        --muted: #9aa3bf;
+        --faint: #7c86a4;
+        --primary: #8093ff;
+        --primary-hover: #9aa9ff;
+        --accent: #6c8dff;
+        --ok: #5ad19a;   --ok-bg: rgba(90, 209, 154, 0.12); --ok-br: rgba(90, 209, 154, 0.28);
+        --bad: #ff8a8a;  --bad-bg: rgba(255, 120, 120, 0.12); --bad-br: rgba(255, 120, 120, 0.28);
+        --warn: #f5c04a; --warn-bg: rgba(245, 192, 74, 0.12); --warn-br: rgba(245, 192, 74, 0.28);
+        --info: #93b4ff; --info-bg: rgba(147, 180, 255, 0.12); --info-br: rgba(147, 180, 255, 0.28);
+        --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+        --shadow-2: 0 10px 30px rgba(0, 0, 0, 0.45);
+        --code-bg: #1c2134;
+        --code-text: #cad3f5;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+            "Hiragino Sans GB", "Microsoft YaHei", Roboto, Helvetica, Arial, sans-serif;
+        font-size: 15px;
+        line-height: 1.75;
+        -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code, .mono { font-family: "SFMono-Regular", Menlo, Consolas, monospace; }
+    code {
+        background: var(--code-bg); color: var(--code-text);
+        padding: 1px 6px; border-radius: 5px; font-size: 12.5px;
+    }
+    h1, h2, h3, h4 { line-height: 1.35; margin: 0; }
+    p { margin: 0 0 10px; }
+
+    /* ---------- 文档外壳 ---------- */
+    .doc-top {
+        position: sticky; top: 0; z-index: 50;
+        background: color-mix(in srgb, var(--bg) 88%, transparent);
+        backdrop-filter: saturate(160%) blur(10px);
+        border-bottom: 1px solid var(--border);
+    }
+    .doc-top-in {
+        max-width: 1140px; margin: 0 auto; padding: 10px 24px;
+        display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    }
+    .doc-brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 14px; }
+    .doc-brand .mark {
+        width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center;
+        background: linear-gradient(135deg, var(--primary), var(--accent));
+        color: #fff; box-shadow: var(--shadow-1);
+    }
+    .doc-brand .mark svg { width: 15px; height: 15px; }
+    .doc-nav { display: flex; gap: 4px; margin-left: auto; flex-wrap: wrap; }
+    .doc-nav a {
+        font-size: 13px; color: var(--muted); padding: 5px 10px; border-radius: 7px;
+    }
+    .doc-nav a:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
+    .theme-btn {
+        display: inline-flex; align-items: center; gap: 6px;
+        border: 1px solid var(--border); background: var(--surface);
+        color: var(--muted); border-radius: 8px; padding: 6px 10px;
+        font-size: 12.5px; cursor: pointer; font-family: inherit;
+    }
+    .theme-btn:hover { border-color: var(--border-strong); color: var(--text); }
+    .theme-btn svg { width: 14px; height: 14px; }
+
+    main { max-width: 1140px; margin: 0 auto; padding: 34px 24px 90px; }
+
+    /* ---------- 封面 ---------- */
+    .cover { padding: 12px 0 30px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+    .kicker {
+        display: inline-flex; align-items: center; gap: 7px;
+        font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+        color: var(--primary); background: var(--info-bg); border: 1px solid var(--info-br);
+        padding: 4px 10px; border-radius: 999px; margin-bottom: 16px;
+    }
+    .cover h1 { font-size: clamp(27px, 4vw, 38px); letter-spacing: -0.5px; margin-bottom: 12px; }
+    .cover .lead { font-size: 16px; color: var(--muted); max-width: 760px; margin-bottom: 22px; }
+    .meta-grid {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 10px; margin-top: 4px;
+    }
+    .meta-item {
+        background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+        padding: 10px 13px; box-shadow: var(--shadow-1);
+    }
+    .meta-item .k { font-size: 11px; color: var(--faint); letter-spacing: .03em; }
+    .meta-item .v { font-size: 13.5px; font-weight: 600; margin-top: 2px; }
+
+    /* ---------- 章节 ---------- */
+    section { padding-top: 46px; }
+    .sec-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
+    .sec-no {
+        flex-shrink: 0; width: 32px; height: 32px; border-radius: 9px;
+        display: grid; place-items: center; font-size: 13px; font-weight: 700;
+        background: var(--surface-2); color: var(--primary); border: 1px solid var(--border);
+        font-variant-numeric: tabular-nums;
+    }
+    .sec-head h2 { font-size: 21px; letter-spacing: -0.2px; }
+    .sec-head .sub { font-size: 13.5px; color: var(--muted); margin-top: 2px; }
+    h3.blk { font-size: 16px; margin: 26px 0 10px; padding-left: 10px; border-left: 3px solid var(--accent); }
+    h4.blk { font-size: 14px; margin: 18px 0 8px; color: var(--text); }
+
+    .card {
+        background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+        padding: 18px 20px; box-shadow: var(--shadow-1);
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+
+    /* ---------- 表格 ---------- */
+    .tbl-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+    table.doc { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    table.doc th, table.doc td { padding: 11px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+    table.doc thead th {
+        background: var(--surface-2); font-size: 12px; letter-spacing: .02em;
+        color: var(--muted); font-weight: 600; white-space: nowrap;
+    }
+    table.doc tbody tr:last-child td { border-bottom: none; }
+    table.doc tbody tr:hover td { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
+    .ev { font-size: 12.5px; color: var(--muted); }
+    .ev code { font-size: 11.5px; }
+
+    /* ---------- 标签 ---------- */
+    .pill {
+        display: inline-flex; align-items: center; gap: 5px;
+        font-size: 11.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px;
+        border: 1px solid transparent; white-space: nowrap;
+    }
+    .pill.ok   { background: var(--ok-bg);   color: var(--ok);   border-color: var(--ok-br); }
+    .pill.bad  { background: var(--bad-bg);  color: var(--bad);  border-color: var(--bad-br); }
+    .pill.warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-br); }
+    .pill.info { background: var(--info-bg); color: var(--info); border-color: var(--info-br); }
+    .pill.ghost { background: var(--surface-2); color: var(--muted); border-color: var(--border); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    /* ---------- 列表 ---------- */
+    ul.clean { margin: 8px 0 0; padding-left: 20px; }
+    ul.clean li { margin-bottom: 6px; color: var(--muted); }
+    ul.clean li strong { color: var(--text); font-weight: 600; }
+    ol.steps { margin: 8px 0 0; padding-left: 22px; }
+    ol.steps li { margin-bottom: 8px; }
+
+    .callout {
+        border-left: 3px solid var(--accent); background: var(--surface-2);
+        border-radius: 0 10px 10px 0; padding: 12px 16px; font-size: 13.5px; color: var(--muted);
+    }
+    .callout strong { color: var(--text); }
+    .callout.warn { border-left-color: var(--warn); }
+
+    pre {
+        margin: 10px 0 0; padding: 14px 16px; border-radius: 10px;
+        background: var(--code-bg); color: var(--code-text);
+        font-size: 12.5px; line-height: 1.65; overflow-x: auto;
+        border: 1px solid var(--border); font-family: "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+    pre .c { color: var(--faint); }
+    pre .s { color: var(--ok); }
+    pre .n { color: var(--warn); }
+
+    /* ---------- 色板 ---------- */
+    .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+    .sw { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface); }
+    .sw .bar { height: 44px; }
+    .sw .txt { padding: 7px 10px; }
+    .sw .nm { font-size: 12px; font-weight: 600; }
+    .sw .hx { font-size: 11px; color: var(--faint); font-family: Menlo, Consolas, monospace; }
+
+    /* ---------- 原型 ---------- */
+    .demo-wrap {
+        border: 1px solid var(--border); border-radius: 16px; background: var(--surface-2);
+        padding: 14px; box-shadow: var(--shadow-2); margin-top: 12px;
+    }
+    .demo-bar {
+        display: flex; align-items: center; gap: 8px; padding: 0 4px 10px;
+        font-size: 12px; color: var(--faint);
+    }
+    .demo-bar .lights { display: flex; gap: 5px; }
+    .demo-bar .lights i { width: 9px; height: 9px; border-radius: 50%; background: var(--border-strong); display: block; }
+    .demo {
+        background: var(--bg); border-radius: 12px; overflow: hidden;
+        border: 1px solid var(--border);
+    }
+
+    /* 顶栏 */
+    .m-top {
+        display: flex; align-items: center; gap: 14px; padding: 11px 16px;
+        background: var(--surface); border-bottom: 1px solid var(--border);
+        position: relative;
+    }
+    .m-brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13.5px; white-space: nowrap; }
+    .m-brand .mk {
+        width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center;
+        background: linear-gradient(135deg, var(--primary), var(--accent)); color: #fff;
+    }
+    .m-brand .mk svg { width: 13px; height: 13px; }
+    .m-ver { font-size: 10.5px; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 0 6px; }
+    .m-nav { display: flex; gap: 2px; margin-left: 6px; overflow-x: auto; }
+    .m-nav a {
+        font-size: 12.5px; color: var(--muted); padding: 5px 10px; border-radius: 7px; white-space: nowrap;
+    }
+    .m-nav a:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
+    .m-nav a.on { background: var(--info-bg); color: var(--primary); font-weight: 600; }
+    .m-right { margin-left: auto; display: flex; align-items: center; gap: 7px; position: relative; }
+    .m-icon-btn {
+        width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border);
+        background: var(--surface); color: var(--muted); display: grid; place-items: center;
+        cursor: pointer; position: relative;
+    }
+    .m-icon-btn:hover { color: var(--text); border-color: var(--border-strong); }
+    .m-icon-btn svg { width: 15px; height: 15px; }
+    .m-badge {
+        position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px;
+        border-radius: 999px; background: #d64545; color: #fff; font-size: 10px; font-weight: 700;
+        display: grid; place-items: center; padding: 0 4px; border: 2px solid var(--surface);
+    }
+    .m-user {
+        display: flex; align-items: center; gap: 7px; padding: 3px 9px 3px 3px;
+        border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
+        font-size: 12px; color: var(--muted); cursor: pointer;
+    }
+    .m-user .av {
+        width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+        background: var(--info-bg); color: var(--primary); font-size: 11px; font-weight: 700;
+    }
+    .m-drop {
+        position: absolute; right: 0; top: 38px; width: 268px; z-index: 5;
+        background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+        box-shadow: var(--shadow-2); overflow: hidden; display: none;
+    }
+    .m-drop.open { display: block; }
+    .m-drop .hd {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 9px 13px; border-bottom: 1px solid var(--border); font-size: 11.5px; color: var(--faint);
+    }
+    .m-drop .it { display: flex; gap: 9px; padding: 9px 13px; border-bottom: 1px solid var(--border); }
+    .m-drop .it:last-child { border-bottom: none; }
+    .m-drop .ic { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; flex-shrink: 0; }
+    .m-drop .ic.b { background: var(--bad-bg); color: var(--bad); }
+    .m-drop .ic.g { background: var(--ok-bg); color: var(--ok); }
+    .m-drop .ic svg { width: 12px; height: 12px; }
+    .m-drop .t { font-size: 12px; font-weight: 600; }
+    .m-drop .d { font-size: 11px; color: var(--faint); }
+
+    /* 主体 */
+    .m-main { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .m-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .m-stat {
+        background: var(--surface); border: 1px solid var(--border); border-radius: 11px;
+        padding: 11px 13px; box-shadow: var(--shadow-1);
+    }
+    .m-stat .lb { font-size: 11px; color: var(--faint); display: flex; align-items: center; gap: 5px; }
+    .m-stat .vl { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
+    .m-stat .vl small { font-size: 12px; font-weight: 500; color: var(--faint); }
+    .m-stat .ratio { height: 3px; border-radius: 2px; background: var(--surface-3); margin-top: 6px; overflow: hidden; display: flex; }
+    .m-stat .ratio i { display: block; height: 100%; }
+    .m-stat.is-ok .vl { color: var(--ok); }
+    .m-stat.is-bad .vl { color: var(--bad); }
+
+    /* 工具栏 */
+    .m-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .m-search {
+        display: flex; align-items: center; gap: 7px; flex: 1; min-width: 170px;
+        background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 6px 10px;
+        color: var(--faint); font-size: 12.5px;
+    }
+    .m-search svg { width: 13px; height: 13px; }
+    .m-seg { display: flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 2px; }
+    .m-seg button {
+        border: none; background: transparent; color: var(--muted); font-family: inherit;
+        font-size: 12px; padding: 4px 11px; border-radius: 7px; cursor: pointer;
+    }
+    .m-seg button.on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: var(--shadow-1); }
+    .m-view { display: flex; border: 1px solid var(--border); border-radius: 9px; overflow: hidden; background: var(--surface); }
+    .m-view button {
+        border: none; background: transparent; color: var(--faint); padding: 6px 9px; cursor: pointer; display: grid; place-items: center;
+    }
+    .m-view button.on { background: var(--info-bg); color: var(--primary); }
+    .m-view svg { width: 14px; height: 14px; }
+    .m-btn {
+        border: 1px solid var(--border); background: var(--surface); color: var(--text);
+        border-radius: 9px; padding: 6px 12px; font-size: 12.5px; font-family: inherit; cursor: pointer;
+        display: inline-flex; align-items: center; gap: 5px;
+    }
+    .m-btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+    .m-btn.primary:hover { background: var(--primary-hover); }
+    .m-btn svg { width: 13px; height: 13px; }
+
+    .m-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .m-chip {
+        font-size: 11.5px; color: var(--muted); border: 1px solid var(--border); background: var(--surface);
+        border-radius: 999px; padding: 3px 10px; cursor: pointer;
+    }
+    .m-chip.on { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+    .m-chip b { font-weight: 600; opacity: .75; margin-left: 3px; }
+
+    /* 服务器行（卡片视图） */
+    .m-list { display: flex; flex-direction: column; gap: 8px; }
+    .m-row {
+        background: var(--surface); border: 1px solid var(--border); border-radius: 11px;
+        padding: 11px 13px; display: grid;
+        grid-template-columns: minmax(150px, 1.5fr) 96px 92px 78px auto;
+        gap: 10px; align-items: center; box-shadow: var(--shadow-1);
+        border-left: 3px solid var(--ok-br);
+    }
+    .m-row.off { border-left-color: var(--bad-br); }
+    .m-row .nm { font-size: 13px; font-weight: 650; display: flex; align-items: center; gap: 7px; }
+    .m-row .ad { font-size: 11px; color: var(--faint); font-family: Menlo, Consolas, monospace; }
+    .m-row .cl { font-size: 11.5px; color: var(--muted); display: flex; flex-direction: column; gap: 1px; }
+    .m-row .cl b { font-size: 12.5px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+    .m-row .act { display: flex; gap: 5px; justify-content: flex-end; }
+    .m-row .act .m-btn { padding: 4px 9px; font-size: 11.5px; }
+
+    /* 表格视图 */
+    .m-list.as-table { gap: 0; border: 1px solid var(--border); border-radius: 11px; overflow: hidden; background: var(--surface); }
+    .m-list.as-table .m-row {
+        border: none; border-bottom: 1px solid var(--border); border-left: 3px solid transparent;
+        border-radius: 0; box-shadow: none; padding: 8px 13px;
+    }
+    .m-list.as-table .m-row:last-child { border-bottom: none; }
+    .m-list.as-table .m-row:hover { background: var(--surface-2); }
+
+    /* 图表面板 */
+    .m-chart {
+        background: var(--surface); border: 1px solid var(--border); border-radius: 11px;
+        padding: 12px 14px; box-shadow: var(--shadow-1);
+    }
+    .m-chart .hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .m-chart .ttl { font-size: 12.5px; font-weight: 650; }
+    .m-chart .lg { display: flex; gap: 12px; font-size: 11px; color: var(--faint); }
+    .m-chart .lg span { display: flex; align-items: center; gap: 4px; }
+    .m-chart .lg i { width: 8px; height: 2px; border-radius: 2px; display: block; }
+    .m-chart svg { width: 100%; height: 108px; display: block; }
+
+    /* 空状态 */
+    .m-empty {
+        border: 1px dashed var(--border-strong); border-radius: 11px; padding: 22px;
+        text-align: center; color: var(--faint); font-size: 12.5px; background: var(--surface);
+    }
+
+    /* 时间线 preview */
+    .tl { display: flex; flex-direction: column; }
+    .tl .day { font-size: 11px; color: var(--faint); font-weight: 600; padding: 10px 0 6px; letter-spacing: .04em; }
+    .tl .ev-item {
+        display: flex; gap: 10px; padding: 9px 0 9px 12px;
+        border-left: 3px solid var(--border-strong); background: transparent;
+    }
+    .tl .ev-item.bad { border-left-color: var(--bad); }
+    .tl .ev-item.ok { border-left-color: var(--ok); }
+    .tl .ev-ic {
+        width: 22px; height: 22px; border-radius: 7px; flex-shrink: 0; display: grid; place-items: center;
+    }
+    .tl .ev-ic.bad { background: var(--bad-bg); color: var(--bad); }
+    .tl .ev-ic.ok { background: var(--ok-bg); color: var(--ok); }
+    .tl .ev-ic svg { width: 12px; height: 12px; }
+    .tl .ev-tx { font-size: 12.5px; font-weight: 600; }
+    .tl .ev-mt { font-size: 11px; color: var(--faint); }
+    .tl .ev-tm { margin-left: auto; font-size: 11px; color: var(--faint); white-space: nowrap; }
+
+    /* 手机原型 */
+    .phone {
+        width: 288px; margin: 0 auto; border: 8px solid var(--border-strong); border-radius: 30px;
+        background: var(--bg); overflow: hidden; box-shadow: var(--shadow-2);
+    }
+    .phone-in { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .p-top { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; }
+    .p-stat { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .p-card {
+        background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px;
+        box-shadow: var(--shadow-1);
+    }
+    .p-card .nm { font-size: 12px; font-weight: 650; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .p-card .ad { font-size: 10.5px; color: var(--faint); font-family: Menlo, Consolas, monospace; margin: 2px 0 6px; }
+    .p-card .mt { display: flex; gap: 10px; font-size: 10.5px; color: var(--muted); }
+    .p-card .mt b { color: var(--text); font-variant-numeric: tabular-nums; }
+
+    .figcap { font-size: 12px; color: var(--faint); text-align: center; margin-top: 8px; }
+
+    /* 实施计划 */
+    .plan { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .plan-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-1); }
+    .plan-card .ph {
+        padding: 13px 16px; border-bottom: 1px solid var(--border); background: var(--surface-2);
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .plan-card .ph .v { font-size: 13.5px; font-weight: 700; }
+    .plan-card .pb { padding: 14px 16px; font-size: 13px; }
+    .plan-card h5 { margin: 0 0 6px; font-size: 12px; color: var(--faint); font-weight: 600; letter-spacing: .03em; }
+
+    .kv { display: grid; grid-template-columns: 88px 1fr; gap: 6px 10px; font-size: 13px; margin-top: 8px; }
+    .kv .k { color: var(--faint); font-size: 12px; }
+
+    .footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--faint); }
+
+    @media (max-width: 720px) {
+        .m-stats { grid-template-columns: 1fr 1fr; }
+        .m-row { grid-template-columns: 1fr 1fr; }
+        .m-row .act { grid-column: 1 / -1; justify-content: flex-start; }
+        .m-nav { display: none; }
+        .kv { grid-template-columns: 1fr; }
+        main { padding: 22px 16px 70px; }
+    }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-pick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6-4 4-6-6z"/><path d="M10 8L3 15l6 6 7-7"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 10-12 0c0 6-3 7-3 7h18s-3-1-3-7"/><path d="M13.7 21a2 2 0 01-3.4 0"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16.5 5.3a3.2 3.2 0 010 5.4M18 20a6.6 6.6 0 00-2-4.7"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></symbol>
+    <symbol id="i-dots" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3.2-6.9"/><path d="M21 4v5h-5"/></symbol>
+</svg>
+
+<header class="doc-top">
+    <div class="doc-top-in">
+        <div class="doc-brand"><span class="mark"><svg><use href="#i-pick"/></svg></span> mc-monitor UI 重设计</div>
+        <nav class="doc-nav">
+            <a href="#s0">摘要</a>
+            <a href="#s1">现状诊断</a>
+            <a href="#s2">设计方向</a>
+            <a href="#s3">界面原型</a>
+            <a href="#s4">页面改造</a>
+            <a href="#s6">实施计划</a>
+            <a href="#s7">待决策</a>
+        </nav>
+        <button class="theme-btn" id="themeBtn" type="button" aria-label="切换主题">
+            <svg id="themeIcon"><use href="#i-moon"/></svg><span id="themeTxt">深色</span>
+        </button>
+    </div>
+</header>
+
+<main>
+    <!-- ============ 封面 ============ -->
+    <div class="cover">
+        <span class="kicker">UI 重设计方案 · 交付评审稿</span>
+        <h1>把 15 个页面收敛成一套设计语言</h1>
+        <p class="lead">
+            基于仓库 v1.6.3 现状阅读（15 个 Jinja2 模板、<code>style.css</code> 1971 行、PJAX + Service Worker、Chart.js CDN），
+            本文给出可落到现有模板与静态资源的重设计方案：先统一设计令牌，再重排信息架构，最后逐页精修。
+            所有改造均不引入 npm / 构建链，不新增后端接口。
+        </p>
+        <div class="meta-grid">
+            <div class="meta-item"><div class="k">基线版本</div><div class="v">v1.6.3（CHANGELOG 最新）</div></div>
+            <div class="meta-item"><div class="k">影响范围</div><div class="v">templates/ 15 个 + static/ 4 个</div></div>
+            <div class="meta-item"><div class="k">技术约束</div><div class="v">Jinja2 · 原生 CSS · PJAX · SW · 无构建链</div></div>
+            <div class="meta-item"><div class="k">建议节奏</div><div class="v">3 个版本：V1.7 / V1.8 / V1.9</div></div>
+        </div>
+    </div>
+
+    <!-- ============ 00 摘要 ============ -->
+    <section id="s0">
+        <div class="sec-head">
+            <div class="sec-no">00</div>
+            <div>
+                <h2>一页摘要</h2>
+                <div class="sub">这份方案要解决什么、不解决什么</div>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div class="card">
+                <h3 class="blk" style="margin-top:0">五个核心判断</h3>
+                <ol class="steps">
+                    <li><strong>视觉问题是"没有令牌"而非"审美过时"。</strong>当前有 108 个独立色值、191 条 <code>body.dark-mode</code> 覆盖；浅色模式完全没有变量层。先做令牌化，视觉统一是自然结果。</li>
+                    <li><strong>最大体验缺口是导航，不是配色。</strong>顶栏只有品牌与用户下拉，5 个页面靠 hover 菜单切换；触屏不可用，PJAX 后也无当前页高亮。</li>
+                    <li><strong>告警入口实际是坏的。</strong>仪表盘里 150 行告警铃铛脚本所引用的 DOM 全部不存在，脚本首行即抛错，页面一直没有告警入口。</li>
+                    <li><strong>仪表盘信息架构把"配置"和"日常监控"混在一屏。</strong>分组管理、添加服务器、API Key 三个表单占据首屏，服务器列表与图表反而被推到下方。</li>
+                    <li><strong>改造应"先 CSS、后结构、再精修"三段推进。</strong>V1.7 零模板结构风险拿到 80% 的视觉收益；V1.8 才动 layout 与 dashboard 结构。</li>
+                </ol>
+            </div>
+            <div class="card">
+                <h3 class="blk" style="margin-top:0">交付物与验收口径</h3>
+                <div class="kv">
+                    <div class="k">风格方向</div><div>克制的现代仪表盘 + 少量 Minecraft 像素基因（硬边阴影、方块化状态点），深浅双主题由令牌驱动</div>
+                    <div class="k">主色</div><div>保留 <code>#6c8dff</code> 作强调色，主按钮下沉到 <code>#4b5bb0</code> 以满足 AA 对比度</div>
+                    <div class="k">页面改造</div><div>8 个页面 + 1 个共享外壳，逐页给出文件、行号、验收标准</div>
+                    <div class="k">不改动</div><div>后端路由、数据库、协议采集、权限模型、Chart.js 版本</div>
+                    <div class="k">量化目标</div><div><code>style.css</code> ≤ 1400 行、<code>dashboard.html</code> ≤ 700 行、内联 <code>style=</code> 归零、深色覆盖从 191 → 约 25 条</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============ 01 现状诊断 ============ -->
+    <section id="s1">
+        <div class="sec-head">
+            <div class="sec-no">01</div>
+            <div>
+                <h2>现状诊断</h2>
+                <div class="sub">基于代码阅读的事实清单，每条都带可核对的证据</div>
+            </div>
+        </div>
+
+        <h3 class="blk">1.1 代码盘点</h3>
+        <div class="tbl-wrap">
+            <table class="doc">
+                <thead><tr><th>文件</th><th>行数</th><th>角色</th><th>重设计关注点</th></tr></thead>
+                <tbody>
+                    <tr><td><code>templates/layout.html</code></td><td>194</td><td>登录后共享外壳：顶栏、flash、toast、暗色、PWA、PJAX 分支</td><td>导航缺失、hover 菜单、脚本重复初始化</td></tr>
+                    <tr><td><code>templates/dashboard.html</code></td><td>1508</td><td>服务器管理主界面（含约 950 行内联脚本：刷新、筛选、图表、麦块、弹窗）</td><td>配置与监控混排、9 列表格、6 个行内按钮、失效铃铛</td></tr>
+                    <tr><td><code>templates/admin.html</code></td><td>509</td><td>管理后台：开关、清理策略、SMTP、用户表、服务器表</td><td>单页纵向堆叠 5 个区块、行内编辑输入框</td></tr>
+                    <tr><td><code>templates/index.html</code></td><td>287</td><td>公共主页：公开服务器卡片 + 统计 + 玩家弹窗</td><td>卡片信息层级、MOTD 溢出</td></tr>
+                    <tr><td><code>templates/alerts.html</code></td><td>112</td><td>历史告警：3 张统计卡 + 4 列表格 + 内联分页</td><td>表格不适配事件流、3 卡落 4 列网格</td></tr>
+                    <tr><td><code>templates/metrics.html</code></td><td>109</td><td>监控指标：6 张统计卡 + 2 张表</td><td>6 卡落 4 列网格错位</td></tr>
+                    <tr><td><code>templates/profile.html</code></td><td>229</td><td>个人资料：侧栏 + 2 个 tab + AJAX 表单</td><td>67 行页内 <code>&lt;style&gt;</code>、样式未进 CSS</td></tr>
+                    <tr><td><code>templates/login.html</code> / <code>register.html</code></td><td>109 / 126</td><td>独立 auth 页（不继承 layout）</td><td>脚本引用不存在的主题按钮，直接报错</td></tr>
+                    <tr><td><code>static/style.css</code></td><td>1971</td><td>全站唯一样式表</td><td>108 个色值、191 条深色覆盖、重复定义</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3 class="blk">1.2 视觉一致性：没有令牌层</h3>
+        <div class="tbl-wrap">
+            <table class="doc">
+                <thead><tr><th style="width:150px">问题</th><th>证据</th><th>影响</th><th>方案</th></tr></thead>
+                <tbody>
+                    <tr>
+                        <td>三套主色并存</td>
+                        <td class="ev"><code>style.css</code> 中 <code>#6c8dff</code>×14（图表/protocol-badge/进度条）、<code>#4b5bb0</code>×7（主按钮/标题）、<code>#5b6ee1</code>（API Key 链接）同时出现</td>
+                        <td>同一个"主色"在不同组件显示成三种蓝紫，品牌感不统一</td>
+                        <td>令牌化为 <code>--primary</code>（按钮）与 <code>--accent</code>（图表/装饰），禁止新增十六进制字面量</td>
+                    </tr>
+                    <tr>
+                        <td>语义色不成体系</td>
+                        <td class="ev">绿色三种：<code>#4caf50</code>、<code>#38a169</code>、<code>#10b981</code>；红色两种：<code>#e44</code>（badge）、<code>#e35d5d</code>（按钮）</td>
+                        <td>在线/成功状态在不同页面深浅不一</td>
+                        <td>收敛为 success / danger / warning / info 四组，各含 <code>-bg</code>、<code>-br</code>、文字色三档</td>
+                    </tr>
+                    <tr>
+                        <td>卡片三种规格</td>
+                        <td class="ev"><code>.card</code>（425 行，圆角 12 / 内距 22）、<code>.setting-card</code>（1316 行，圆角 8 / 边框 1px）、<code>.server-card</code>（485 行，圆角 12 + 边框）</td>
+                        <td>同一屏内卡片边框、阴影、内距不一致，像拼装而成</td>
+                        <td>统一 <code>.card</code> 一种规格，<code>.setting-card</code> 降级为 <code>.card .list-row</code></td>
+                    </tr>
+                    <tr>
+                        <td>重复定义互相覆盖</td>
+                        <td class="ev"><code>.input-sm</code> 定义两次（138、673）；<code>.empty-state</code> 两次（603、918）；<code>.server-actions</code> 两次（546、787）；<code>.minekuai-output</code> 与 <code>.mk-output</code> 内容几乎相同（730、1642）</td>
+                        <td>样式行为依赖"后定义胜出"，改一处容易误伤另一处</td>
+                        <td>合并去重，组件样式只保留一处定义</td>
+                    </tr>
+                    <tr>
+                        <td>内联样式淹没主题</td>
+                        <td class="ev">模板内 <code>style="..."</code> 共 148 处（dashboard 71、admin 30、alerts 25、profile 9、index 4）</td>
+                        <td>硬编码 <code>#fff</code>、<code>#d0d6e8</code> 在深色模式下不跟随主题，形成"亮块"</td>
+                        <td>全部下沉为组件类；验收以 <code>grep -c 'style=' templates/</code> 归零为准</td>
+                    </tr>
+                    <tr>
+                        <td>缺失样式类</td>
+                        <td class="ev"><code>.stat-grid</code>、<code>.alerts-list</code>、<code>.pagination</code>、<code>.filter-btn</code>、<code>.group-tag</code>、<code>.groups-manager</code> 在 CSS 中均无定义，仅靠内联兜底</td>
+                        <td>模板里写了类名却不生效，后续维护者误以为已统一</td>
+                        <td>补齐为正式组件，或删除无用类名</td>
+                    </tr>
+                    <tr>
+                        <td>图标靠 emoji</td>
+                        <td class="ev">模板中共 61 处 emoji 充当功能图标（🖥 🗂 📈 🚨 ⚙ 👥 🔓 🔒 🛡 等）</td>
+                        <td>Windows / macOS / 安卓渲染差异大，无法统一尺寸与颜色，深浅色下对比不稳定</td>
+                        <td>新增内联 SVG sprite（<code>templates/icons.html</code> 或 layout 中 <code>&lt;symbol&gt;</code>），emoji 仅保留在文案装饰</td>
+                    </tr>
+                    <tr>
+                        <td>对比度不达标</td>
+                        <td class="ev">白字在 <code>#6c8dff</code> 上约 3.1:1、在 <code>#e35d5d</code> 上约 3.5:1；<code>#8a8fa6</code> 正文在白底约 3.2:1（低于 WCAG AA 4.5:1）</td>
+                        <td>弱视/户外光线下难读，移动端尤甚</td>
+                        <td>主按钮改 <code>#4b5bb0</code>（约 6.1:1）；次要文字由 <code>#8a8fa6</code> 提到 <code>#5f6787</code>（约 4.9:1）</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3 class="blk">1.3 主题机制：191 条覆盖不可维护</h3>
+        <div class="callout">
+            <strong>现状：</strong>深浅色各写一遍。浅色值散落在 700+ 行普通 CSS 里（无变量），深色则用 <code>body.dark-mode</code> 前缀逐选择器覆盖 191 次。
+            结果是：新增一个组件要在两处写样式，漏一处就在深色模式下"白块"——<code>.sort-item</code>、<code>.server-addr-cell</code>、<code>.profile-sidebar-btn</code> 都是补丁式追加的痕迹。
+        </div>
+        <pre><span class="c">/* 现在：两套写法 */</span>
+.card { background: <span class="n">#fff</span>; }                       <span class="c">/* 浅色：字面量 */</span>
+body.dark-mode .card { background: <span class="n">var(--dm-card-bg)</span>; }  <span class="c">/* 深色：再覆盖一次 */</span>
+
+<span class="c">/* 目标：只写一次，主题只切令牌 */</span>
+:root { --surface: <span class="s">#fff</span>; --border: <span class="s">#e3e7f0</span>; --text: <span class="s">#1b1f3b</span>; }
+html[data-theme="dark"], body.dark-mode { --surface: <span class="s">#171b2b</span>; --border: <span class="s">#2b3147</span>; --text: <span class="s">#e7eaf3</span>; }
+.card { background: var(--surface); border: 1px solid var(--border); color: var(--text); }</pre>
+        <p class="ev" style="margin-top:8px">兼容说明：保留 <code>body.dark-mode</code> 类名（<code>layout.html:89-120</code> 与各页脚本都在用），只把它的作用从"逐组件覆盖"改为"一组变量赋值"，改动面最小。</p>
+
+        <h3 class="blk">1.4 交互与功能缺陷（bug 级，建议随 V1.8 一并修）</h3>
+        <div class="tbl-wrap">
+            <table class="doc">
+                <thead><tr><th style="width:120px">缺陷</th><th>证据</th><th>用户可见后果</th></tr></thead>
+                <tbody>
+                    <tr>
+                        <td>告警铃铛失效</td>
+                        <td class="ev"><code>dashboard.html:1205-1209</code> 取 <code>#alertsBell</code>、<code>#alertsBadge</code>、<code>#alertsDropdown</code>、<code>#alertsList</code>、<code>#ackAllAlerts</code>，但全仓库模板中不存在这些元素（仅在该脚本内出现）；<code>1318</code> 行 <code>bell.addEventListener</code> 直接抛 TypeError</td>
+                        <td>仪表盘没有任何告警入口；脚本后半段的 <code>window._applyAlertDarkMode</code> 永远不会被赋值，切换暗色时告警区不跟随。<code>/api/alerts/count</code> 接口已存在却无人调用</td>
+                    </tr>
+                    <tr>
+                        <td>登录/注册页脚本崩</td>
+                        <td class="ev"><code>login.html:45,70-77</code>、<code>register.html:62,87-92</code> 都 <code>getElementById('darkModeToggle')</code> 后立即 <code>addEventListener</code>，但这两页没有该按钮（只有 <code>maintenance.html:10</code> 有）</td>
+                        <td>主题偏好完全不生效，且脚本报错中断，页面后续的 flash→toast 迁移逻辑也不会执行</td>
+                    </tr>
+                    <tr>
+                        <td>分组计数恒空</td>
+                        <td class="ev"><code>dashboard.html:42</code>：<code>{{ servers|selectattr('group_id')|list|length if false }}</code>，条件写死为 <code>false</code></td>
+                        <td>分组标签永远显示空括号 <code>( )</code></td>
+                    </tr>
+                    <tr>
+                        <td>管理后台端口列重复</td>
+                        <td class="ev"><code>admin.html:315-321</code> 行内编辑表单已含端口输入框，<code>323</code> 行又单独列出"端口"列</td>
+                        <td>同一台服务器端口显示两次，且编辑区的端口可能与其他列错位</td>
+                    </tr>
+                    <tr>
+                        <td>PJAX 后顶栏不更新</td>
+                        <td class="ev"><code>layout.html:18-191</code> 在 <code>_pjax</code> 分支只返回 title + content；<code>pjax.js:63-107</code> 只替换 <code>#pjax-container</code></td>
+                        <td>导航无当前页高亮、登录态变化不反映、每页脚本被重复执行（如 dashboard 的 30s 定时器持旧 DOM）</td>
+                    </tr>
+                    <tr>
+                        <td>SW 缓存不会失效</td>
+                        <td class="ev"><code>sw.js:5</code> <code>CACHE_NAME = 'mcmonitor-v1'</code> 固定不变；<code>8-10</code> 行把 <code>/</code>、<code>/dashboard</code> 也放进预缓存</td>
+                        <td>改了 CSS 老用户仍看到旧样式；离线时可能拿到他人登录态的页面快照</td>
+                    </tr>
+                    <tr>
+                        <td>PWA 配色不一致</td>
+                        <td class="ev"><code>manifest.json</code> <code>theme_color: #6c8dff</code>、<code>background_color: #1a1d2e</code>；<code>layout.html:6</code> meta theme-color 也是 <code>#6c8dff</code>，而顶栏渐变起点是 <code>#2a2e5b</code></td>
+                        <td>安装到桌面后启动画面与浏览器 UI 色和实际界面不搭</td>
+                    </tr>
+                    <tr>
+                        <td>统计卡栅格错位</td>
+                        <td class="ev"><code>.stats-row</code> 固定 4 列（<code>style.css:407-411</code>）：<code>metrics.html</code> 6 卡 → 第二行只 2 张；<code>alerts.html</code> 3 卡 → 缺 1 格</td>
+                        <td>页面右下方出现空洞，视觉重心偏斜</td>
+                    </tr>
+                    <tr>
+                        <td>深色下图表不重绘</td>
+                        <td class="ev"><code>dashboard.html:1008-1010</code> 在实例化时读取一次 <code>dark-mode</code> 决定网格/文字色</td>
+                        <td>切换主题后图表仍是旧配色，浅色网格压在深色面板上</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3 class="blk">1.5 信息架构与移动端</h3>
+        <div class="grid-2">
+            <div class="card">
+                <h4 class="blk" style="margin-top:0">导航：两级菜单承担了全局导航</h4>
+                <ul class="clean">
+                    <li><strong>入口藏在 hover 里。</strong><code>layout.html:31-49</code> 的用户菜单靠 <code>.user-dropdown:hover</code>（<code>style.css:340-345</code>）展开，触屏设备无法触发。</li>
+                    <li><strong>页面间没有平行导航。</strong>「管理服务器 / 历史告警 / 监控指标 / 管理后台 / 个人资料」全部平铺在下拉里，无分组、无当前页状态。</li>
+                    <li><strong>告警是高频动作却被埋到二级。</strong>掉线告警属于要"第一时间看到"的信息，现在需要：点用户名 → 读菜单 → 点历史告警。</li>
+                </ul>
+            </div>
+            <div class="card">
+                <h4 class="blk" style="margin-top:0">移动端：只做了"能滚动"</h4>
+                <ul class="clean">
+                    <li><strong>9 列表格横向滚动。</strong><code>.server-table-wrap</code> 仅 <code>overflow-x:auto</code>，375px 屏幕需左右拖动才能看到操作列。</li>
+                    <li><strong>响应式断点只有 5 处</strong>（<code>@media</code> 计数），680-900px 区间无专门布局，卡片与表单直接挤压。</li>
+                    <li><strong>管理表格隐藏列会误伤。</strong><code>style.css:1289-1294</code> 用 <code>nth-child(4)/(5)</code> 隐藏列，但 <code>metrics</code> 与 <code>admin</code> 的表格列语义不同，同一条规则作用在两张不同的表上。</li>
+                    <li><strong>按钮点按区偏小。</strong>行内按钮 <code>padding:4px 8px</code> + <code>font-size:11px</code>（<code>style.css:1498-1502</code>），低于 44px 触控建议。</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============ 02 设计方向 ============ -->
+    <section id="s2">
+        <div class="sec-head">
+            <div class="sec-no">02</div>
+            <div>
+                <h2>设计方向</h2>
+                <div class="sub">风格定位、设计令牌、主题机制、图标与状态语义</div>
+            </div>
+        </div>
+
+        <h3 class="blk">2.1 风格定位</h3>
+        <div class="grid-3">
+            <div class="card">
+                <h4 class="blk" style="margin-top:0">克制的仪表盘</h4>
+                <p class="ev" style="margin:0">信息密度优先：服务器名称、状态、玩家、延迟四要素在 400px 宽度内可读。装饰性元素只保留状态点与占比条，其余交给留白与分隔线。</p>
+            </div>
+            <div class="card">
+                <h4 class="blk" style="margin-top:0">少量像素基因</h4>
+                <p class="ev" style="margin:0">用 2px 硬边阴影、8px 栅格、方块化协议徽标向 Minecraft 致意，但不用像素字体、不做拟物方块背景——避免"游戏皮肤"感压过工具属性。</p>
+            </div>
+            <div class="card">
+                <h4 class="blk" style="margin-top:0">状态即颜色</h4>
+                <p class="ev" style="margin:0">在线/离线/未知/检测中四态固定映射四组语义色，全站（卡片、表格、图表、时间线、PWA 徽标）共用，用户扫一眼即可定位异常。</p>
+            </div>
+        </div>
+
+        <h3 class="blk">2.2 设计令牌</h3>
+        <h4 class="blk">中性色（浅色 / 深色）</h4>
+        <div class="swatches">
+            <div class="sw"><div class="bar" style="background:#f5f6fa"></div><div class="txt"><div class="nm">bg 页面底</div><div class="hx">#f5f6fa / #101320</div></div></div>
+            <div class="sw"><div class="bar" style="background:#ffffff;border-bottom:1px solid #e3e7f0"></div><div class="txt"><div class="nm">surface 卡片</div><div class="hx">#ffffff / #171b2b</div></div></div>
+            <div class="sw"><div class="bar" style="background:#eff2f8"></div><div class="txt"><div class="nm">surface-2 次级面</div><div class="hx">#eff2f8 / #1f2438</div></div></div>
+            <div class="sw"><div class="bar" style="background:#e3e7f0"></div><div class="txt"><div class="nm">border 描边</div><div class="hx">#e3e7f0 / #2b3147</div></div></div>
+            <div class="sw"><div class="bar" style="background:#1b1f3b"></div><div class="txt"><div class="nm">text 正文</div><div class="hx">#1b1f3b / #e7eaf3</div></div></div>
+            <div class="sw"><div class="bar" style="background:#5f6787"></div><div class="txt"><div class="nm">muted 次要</div><div class="hx">#5f6787 / #9aa3bf</div></div></div>
+        </div>
+        <h4 class="blk">品牌与语义色</h4>
+        <div class="swatches">
+            <div class="sw"><div class="bar" style="background:#4b5bb0"></div><div class="txt"><div class="nm">primary 主按钮</div><div class="hx">#4b5bb0 · 白字 6.1:1</div></div></div>
+            <div class="sw"><div class="bar" style="background:#6c8dff"></div><div class="txt"><div class="nm">accent 强调</div><div class="hx">#6c8dff · 仅图表/装饰</div></div></div>
+            <div class="sw"><div class="bar" style="background:#15803d"></div><div class="txt"><div class="nm">success 在线</div><div class="hx">#15803d</div></div></div>
+            <div class="sw"><div class="bar" style="background:#b42318"></div><div class="txt"><div class="nm">danger 离线</div><div class="hx">#b42318</div></div></div>
+            <div class="sw"><div class="bar" style="background:#b45309"></div><div class="txt"><div class="nm">warning 未知</div><div class="hx">#b45309</div></div></div>
+            <div class="sw"><div class="bar" style="background:#1d4ed8"></div><div class="txt"><div class="nm">info 检测中</div><div class="hx">#1d4ed8</div></div></div>
+        </div>
+
+        <h4 class="blk">间距 / 圆角 / 字号 / 阴影</h4>
+        <div class="tbl-wrap" style="margin-top:8px">
+            <table class="doc">
+                <thead><tr><th>令牌</th><th>取值</th><th>使用规则</th></tr></thead>
+                <tbody>
+                    <tr><td><code>--sp-1..6</code></td><td>4 / 8 / 12 / 16 / 24 / 32</td><td>所有内外边距只用这六档，替换现有 5/6/7/9/10/11/13/14/18/22 等散值</td></tr>
+                    <tr><td><code>--r-sm/md/lg/pill</code></td><td>6 / 9 / 12 / 999</td><td>输入与按钮 9、卡片 12、标签胶囊 999；现状存在 4/6/8/10/12/14 六种圆角</td></tr>
+                    <tr><td><code>--fs-xs/sm/base/lg/xl/2xl</code></td><td>11 / 12.5 / 14 / 16 / 20 / 26</td><td>正文 14，表格与辅助 12.5，统计数字 26 起用 <code>tabular-nums</code></td></tr>
+                    <tr><td><code>--shadow-1/2</code></td><td>1px 静置 / 24px 浮层</td><td>卡片只用 shadow-1，弹窗与下拉用 shadow-2；不新增第三档</td></tr>
+                    <tr><td><code>--dur-fast/base</code></td><td>120ms / 200ms</td><td>hover 与状态切换统一；<code>prefers-reduced-motion</code> 下全部关闭</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3 class="blk">2.3 主题机制：从 191 条覆盖到 1 处赋值</h3>
+        <div class="grid-2">
+            <div class="card">
+                <h4 class="blk" style="margin-top:0">落地方式</h4>
+                <ol class="steps">
+                    <li><code>style.css</code> 顶部新增 <code>:root</code> 令牌块（浅色为默认值）。</li>
+                    <li>新增 <code>body.dark-mode</code> 令牌块，只覆盖变量，不写组件属性。</li>
+                    <li>现有 191 条 <code>body.dark-mode .xxx</code> 逐条删除，组件改用 <code>var(--surface)</code> 一类。</li>
+                    <li>主题切换脚本保持原样（<code>layout.html:88-120</code>），仅额外派发 <code>theme:change</code> 事件供图表监听。</li>
+                    <li>在 <code>&lt;head&gt;</code> 内联 4 行脚本先读 localStorage 设置 <code>data-theme</code>，消除首屏闪白（FOUC）。</li>
+                </ol>
+            </div>
+            <div class="card">
+                <h4 class="blk" style="margin-top:0">收益与验收</h4>
+                <ul class="clean">
+                    <li>新增组件只写一次样式，深色自动生效，不需要"再补一段 dark-mode"。</li>
+                    <li>验收：<code>grep -c 'body.dark-mode' style.css</code> ≤ 25（只保留图片/阴影/滚动条等无法变量化的场景）。</li>
+                    <li>验收：深浅切换遍历 8 个页面，无"亮块"——用内联 style 归零作为前置条件。</li>
+                </ul>
+            </div>
+        </div>
+
+        <h3 class="blk">2.4 图标与状态语义</h3>
+        <div class="grid-2">
+            <div class="card">
+                <h4 class="blk" style="margin-top:0">SVG sprite 方案（无构建链）</h4>
+                <p class="ev">在 <code>layout.html</code> 顶部输出一次 <code>&lt;svg style="display:none"&gt;</code> 与 12-16 个 <code>&lt;symbol&gt;</code>，页面用 <code>&lt;svg class="icon"&gt;&lt;use href="#i-bell"/&gt;&lt;/svg&gt;</code> 引用。字重统一 <code>stroke-width:2</code>、尺寸由 <code>.icon</code> 的 <code>1em</code> 决定。</p>
+                <p class="ev" style="margin:0">只在 <code>layout.html</code> 与 <code>dashboard.html</code> 两处维护，无需额外请求（sprite 随页面内联），离线可用。</p>
+            </div>
+            <div class="card">
+                <h4 class="blk" style="margin-top:0">状态语义表</h4>
+                <div class="kv">
+                    <div class="k">在线</div><div><span class="pill ok"><i class="dot"></i>在线</span> 绿点 + 绿底，卡片左描边 3px</div>
+                    <div class="k">离线</div><div><span class="pill bad"><i class="dot"></i>离线</span> 红点 + 红底，左描边 3px，行内附失败原因（现有 <code>info.error</code> 字段已可用）</div>
+                    <div class="k">未知</div><div><span class="pill warn"><i class="dot"></i>未知</span> 首次采集前 / 无数据</div>
+                    <div class="k">检测中</div><div><span class="pill info"><i class="dot"></i>检测中</span> 骨架占位（Skeleton），不用文字跳动</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============ 03 原型 ============ -->
+    <section id="s3">
+        <div class="sec-head">
+            <div class="sec-no">03</div>
+            <div>
+                <h2>新版界面原型</h2>
+                <div class="sub">可直接交互：切主题、切卡片/表格视图、点开告警铃铛</div>
+            </div>
+        </div>
+
+        <div class="demo-wrap">
+            <div class="demo-bar">
+                <span class="lights"><i style="background:#f0a0a0"></i><i style="background:#f0d090"></i><i style="background:#a8d8a8"></i></span>
+                <span class="mono">mc-monitor / dashboard — 改造后</span>
+            </div>
+            <div class="demo">
+                <!-- 顶栏 -->
+                <div class="m-top">
+                    <div class="m-brand"><span class="mk"><svg><use href="#i-pick"/></svg></span> MC 监控 <span class="m-ver">v1.8</span></div>
+                    <nav class="m-nav">
+                        <a href="#s3" class="on">总览</a>
+                        <a href="#s3">服务器</a>
+                        <a href="#s3">告警</a>
+                        <a href="#s3">指标</a>
+                        <a href="#s3">后台</a>
+                    </nav>
+                    <div class="m-right">
+                        <button class="m-icon-btn" id="bellBtn" type="button" aria-label="告警">
+                            <svg><use href="#i-bell"/></svg><span class="m-badge">3</span>
+                        </button>
+                        <div class="m-drop" id="bellDrop">
+                            <div class="hd"><span>未读告警 · 3</span><span style="color:var(--primary);cursor:pointer">全部忽略</span></div>
+                            <div class="it">
+                                <span class="ic b"><svg><use href="#i-alert"/></svg></span>
+                                <div><div class="t">生存服 失去连接</div><div class="d">生存服 · 2 分钟前</div></div>
+                            </div>
+                            <div class="it">
+                                <span class="ic b"><svg><use href="#i-alert"/></svg></span>
+                                <div><div class="t">BC 整合包 响应超时 5000ms</div><div class="d">BC 整合包 · 18 分钟前</div></div>
+                            </div>
+                            <div class="it">
+                                <span class="ic g"><svg><use href="#i-check"/></svg></span>
+                                <div><div class="t">红石测试 已恢复正常</div><div class="d">红石测试 · 1 小时前</div></div>
+                            </div>
+                        </div>
+                        <button class="m-icon-btn" type="button" id="demoTheme" aria-label="主题"><svg><use href="#i-moon"/></svg></button>
+                        <div class="m-user"><span class="av">A</span> admin · 管理员</div>
+                    </div>
+                </div>
+
+                <div class="m-main">
+                    <!-- 统计 -->
+                    <div class="m-stats">
+                        <div class="m-stat">
+                            <div class="lb"><svg style="width:11px;height:11px"><use href="#i-server"/></svg> 服务器</div>
+                            <div class="vl">5</div>
+                            <div class="ratio"><i style="width:60%;background:var(--ok)"></i><i style="width:40%;background:var(--bad)"></i></div>
+                        </div>
+                        <div class="m-stat is-ok">
+                            <div class="lb"><i class="dot" style="color:var(--ok)"></i> 在线</div>
+                            <div class="vl">3 <small>/ 5</small></div>
+                            <div class="ratio"><i style="width:60%;background:var(--ok)"></i></div>
+                        </div>
+                        <div class="m-stat is-bad">
+                            <div class="lb"><i class="dot" style="color:var(--bad)"></i> 离线</div>
+                            <div class="vl">2</div>
+                            <div class="ratio"><i style="width:40%;background:var(--bad)"></i></div>
+                        </div>
+                        <div class="m-stat">
+                            <div class="lb"><svg style="width:11px;height:11px"><use href="#i-users"/></svg> 在线玩家</div>
+                            <div class="vl">37</div>
+                            <div class="ratio"><i style="width:74%;background:var(--accent)"></i></div>
+                        </div>
+                    </div>
+
+                    <!-- 工具栏 -->
+                    <div class="m-tools">
+                        <div class="m-search"><svg><use href="#i-search"/></svg> 搜索名称或地址</div>
+                        <div class="m-seg">
+                            <button class="on" type="button">全部</button>
+                            <button type="button">在线</button>
+                            <button type="button">离线</button>
+                        </div>
+                        <div class="m-view">
+                            <button class="on" type="button" id="viewCard" aria-label="卡片视图"><svg><use href="#i-grid"/></svg></button>
+                            <button type="button" id="viewTable" aria-label="表格视图"><svg><use href="#i-list"/></svg></button>
+                        </div>
+                        <button class="m-btn" type="button"><svg><use href="#i-refresh"/></svg> 刷新</button>
+                        <button class="m-btn primary" type="button">+ 添加服务器</button>
+                    </div>
+
+                    <!-- 分组 -->
+                    <div class="m-chips">
+                        <span class="m-chip on">全部 <b>5</b></span>
+                        <span class="m-chip">生存服 <b>2</b></span>
+                        <span class="m-chip">创造服 <b>1</b></span>
+                        <span class="m-chip">测试 <b>1</b></span>
+                        <span class="m-chip">未分组 <b>1</b></span>
+                    </div>
+
+                    <!-- 列表 -->
+                    <div class="m-list" id="mList">
+                        <div class="m-row">
+                            <div>
+                                <div class="nm"><i class="dot" style="color:var(--ok)"></i> 我的生存服</div>
+                                <div class="ad">mc.example.com:25565</div>
+                            </div>
+                            <div class="cl"><span><b>1.20.4</b> 版本</span></div>
+                            <div class="cl"><span><b>18 / 40</b> 玩家</span></div>
+                            <div class="cl"><span><b>42 ms</b> 延迟</span></div>
+                            <div class="act">
+                                <button class="m-btn" type="button"><svg><use href="#i-chart"/></svg> 图表</button>
+                                <button class="m-btn" type="button" aria-label="更多"><svg><use href="#i-dots"/></svg></button>
+                            </div>
+                        </div>
+                        <div class="m-row off">
+                            <div>
+                                <div class="nm"><i class="dot" style="color:var(--bad)"></i> BC 整合包</div>
+                                <div class="ad">play.bcpack.net:25566</div>
+                            </div>
+                            <div class="cl"><span><b>—</b> 版本</span></div>
+                            <div class="cl"><span><b>—</b> 玩家</span></div>
+                            <div class="cl"><span><b>超时</b> 延迟</span></div>
+                            <div class="act">
+                                <button class="m-btn" type="button"><svg><use href="#i-chart"/></svg> 图表</button>
+                                <button class="m-btn" type="button" aria-label="更多"><svg><use href="#i-dots"/></svg></button>
+                            </div>
+                        </div>
+                        <div class="m-row">
+                            <div>
+                                <div class="nm"><i class="dot" style="color:var(--ok)"></i> 创造服</div>
+                                <div class="ad">creative.example.com:25565</div>
+                            </div>
+                            <div class="cl"><span><b>1.21</b> 版本</span></div>
+                            <div class="cl"><span><b>12 / 20</b> 玩家</span></div>
+                            <div class="cl"><span><b>28 ms</b> 延迟</span></div>
+                            <div class="act">
+                                <button class="m-btn" type="button"><svg><use href="#i-chart"/></svg> 图表</button>
+                                <button class="m-btn" type="button" aria-label="更多"><svg><use href="#i-dots"/></svg></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 图表 -->
+                    <div class="m-chart">
+                        <div class="hd">
+                            <div class="ttl">我的生存服 · 最近 60 次采集</div>
+                            <div class="lg">
+                                <span><i style="background:var(--ok)"></i> 在线人数</span>
+                                <span><i style="background:var(--accent)"></i> 延迟</span>
+                            </div>
+                        </div>
+                        <svg viewBox="0 0 600 108" preserveAspectRatio="none" aria-label="在线人数与延迟趋势">
+                            <path d="M0 78 L60 72 L120 80 L180 58 L240 64 L300 44 L360 52 L420 38 L480 46 L540 34 L600 40" fill="none" stroke="var(--ok)" stroke-width="2" stroke-linecap="round"/>
+                            <path d="M0 78 L60 72 L120 80 L180 58 L240 64 L300 44 L360 52 L420 38 L480 46 L540 34 L600 40 L600 108 L0 108 Z" fill="var(--ok)" opacity="0.08"/>
+                            <path d="M0 92 L60 86 L120 96 L180 74 L240 88 L300 62 L360 78 L420 56 L480 70 L540 48 L600 58" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.85"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+            <p class="figcap">图 1 · 仪表盘改造后：主导航常驻、告警上顶栏、统计带动占比、分组变为可筛选 chip、每行操作收敛为 2 个</p>
+        </div>
+
+        <div class="grid-2" style="margin-top:18px">
+            <div>
+                <h3 class="blk">3.1 告警页：表格 → 时间线</h3>
+                <div class="card">
+                    <div class="m-tools" style="margin-bottom:10px">
+                        <div class="m-seg">
+                            <button class="on" type="button">全部</button>
+                            <button type="button">掉线</button>
+                            <button type="button">恢复</button>
+                        </div>
+                        <span class="m-chip">最近 7 天</span>
+                        <span class="m-chip">自定义</span>
+                    </div>
+                    <div class="tl">
+                        <div class="day">今天 · 2026-12-18</div>
+                        <div class="ev-item bad">
+                            <span class="ev-ic bad"><svg><use href="#i-alert"/></svg></span>
+                            <div>
+                                <div class="ev-tx">生存服 失去连接</div>
+                                <div class="ev-mt">mc.example.com:25565 · 连接被拒绝</div>
+                            </div>
+                            <div class="ev-tm">14:32</div>
+                        </div>
+                        <div class="ev-item ok">
+                            <span class="ev-ic ok"><svg><use href="#i-check"/></svg></span>
+                            <div>
+                                <div class="ev-tx">生存服 已恢复正常</div>
+                                <div class="ev-mt">mc.example.com:25565 · 中断 3 分钟</div>
+                            </div>
+                            <div class="ev-tm">14:35</div>
+                        </div>
+                        <div class="day">昨天 · 2026-12-17</div>
+                        <div class="ev-item bad">
+                            <span class="ev-ic bad"><svg><use href="#i-alert"/></svg></span>
+                            <div>
+                                <div class="ev-tx">BC 整合包 响应超时</div>
+                                <div class="ev-mt">play.bcpack.net:25566 · 5000ms 无响应</div>
+                            </div>
+                            <div class="ev-tm">21:08</div>
+                        </div>
+                    </div>
+                </div>
+                <p class="figcap" style="text-align:left">按天分组 + 左色条区分类型，移动端无需横向滚动；数据仍取自现有 <code>alerts</code> 查询，仅换展示层</p>
+            </div>
+
+            <div>
+                <h3 class="blk">3.2 移动端：表格转卡片</h3>
+                <div class="phone">
+                    <div class="phone-in">
+                        <div class="p-top">
+                            <span style="width:20px;height:20px;border-radius:6px;background:linear-gradient(135deg,var(--primary),var(--accent));display:grid;place-items:center;color:#fff"><svg style="width:11px;height:11px"><use href="#i-pick"/></svg></span>
+                            MC 监控
+                            <span style="margin-left:auto;color:var(--muted);font-weight:400;font-size:11px">admin ▾</span>
+                        </div>
+                        <div class="p-stat">
+                            <div class="p-card" style="padding:7px 9px"><div style="font-size:10px;color:var(--faint)">在线 / 总数</div><div style="font-size:16px;font-weight:700">3<span style="font-size:11px;color:var(--faint)"> / 5</span></div></div>
+                            <div class="p-card" style="padding:7px 9px"><div style="font-size:10px;color:var(--faint)">在线玩家</div><div style="font-size:16px;font-weight:700">37</div></div>
+                        </div>
+                        <div class="p-card">
+                            <div class="nm">我的生存服 <span class="pill ok" style="font-size:9.5px;padding:1px 7px"><i class="dot"></i>在线</span></div>
+                            <div class="ad">mc.example.com:25565</div>
+                            <div class="mt"><span>玩家 <b>18/40</b></span><span>延迟 <b>42ms</b></span><span style="margin-left:auto;color:var(--primary)">图表</span></div>
+                        </div>
+                        <div class="p-card">
+                            <div class="nm">BC 整合包 <span class="pill bad" style="font-size:9.5px;padding:1px 7px"><i class="dot"></i>离线</span></div>
+                            <div class="ad">play.bcpack.net:25566</div>
+                            <div class="mt"><span>超时 5000ms</span><span style="margin-left:auto;color:var(--primary)">详情</span></div>
+                        </div>
+                        <div class="p-card">
+                            <div class="nm">创造服 <span class="pill ok" style="font-size:9.5px;padding:1px 7px"><i class="dot"></i>在线</span></div>
+                            <div class="ad">creative.example.com:25565</div>
+                            <div class="mt"><span>玩家 <b>12/20</b></span><span>延迟 <b>28ms</b></span></div>
+                        </div>
+                    </div>
+                </div>
+                <p class="figcap" style="text-align:left">&lt; 720px 断点：每行关键指标折行，操作降为"图表/详情"两个入口</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============ 04 页面改造 ============ -->
+    <section id="s4">
+        <div class="sec-head">
+            <div class="sec-no">04</div>
+            <div>
+                <h2>页面级改造点</h2>
+                <div class="sub">逐页给出：改什么、改在哪个文件哪一行、怎么验收</div>
+            </div>
+        </div>
+
+        <h3 class="blk">4.1 共享外壳 · layout.html</h3>
+        <div class="tbl-wrap">
+            <table class="doc">
+                <thead><tr><th style="width:120px">区域</th><th>现状（证据）</th><th>改造方案</th><th style="width:180px">验收</th></tr></thead>
+                <tbody>
+                    <tr>
+                        <td>顶栏结构</td>
+                        <td class="ev"><code>layout.html:20-56</code>：品牌 + 主题按钮 + 公共主页 + 用户下拉</td>
+                        <td>改为三段式：品牌 / 主导航（总览 · 服务器 · 告警 · 指标 · 后台） / 右侧动作（告警铃铛 · 主题 · 用户）。主导航用 <code>request.endpoint</code> 判断高亮，无需后端改路由</td>
+                        <td>5 个页面切换 ≤ 1 次点击；当前页高亮正确</td>
+                    </tr>
+                    <tr>
+                        <td>用户菜单</td>
+                        <td class="ev"><code>style.css:340-345</code> 依赖 <code>:hover</code> 展开</td>
+                        <td>改 click 展开 + <code>aria-expanded</code> + 点击外部关闭 + Esc 关闭；菜单项按"账号 / 系统"分组加分隔线</td>
+                        <td>触屏可展开；键盘可操作</td>
+                    </tr>
+                    <tr>
+                        <td>告警入口</td>
+                        <td class="ev"><code>dashboard.html:1203-1353</code> 的铃铛脚本引用不存在的 DOM（详见 1.4）</td>
+                        <td>把该脚本迁入 <code>layout.html</code>，配套补齐 <code>#alertsBell/#alertsBadge/#alertsDropdown/#alertsList</code> 结构；角标改用已有的 <code>/api/alerts/count</code>，每 30s 轮询，点击项调用 <code>/api/alerts/acknowledge</code></td>
+                        <td>任意页面右上角显示未读数；忽略单条/全部生效</td>
+                    </tr>
+                    <tr>
+                        <td>脚本初始化</td>
+                        <td class="ev"><code>layout.html:88-182</code> 内联 5 段脚本；PJAX 后由 <code>pjax.js:88-97</code> 重新执行容器内脚本</td>
+                        <td>外壳脚本抽到 <code>static/ui.js</code>（主题、toast、确认框、下拉），只注册一次；页面脚本统一监听 <code>document.addEventListener('pjax:load', init)</code>，由 <code>pjax.js</code> 在替换后派发</td>
+                        <td>连续 PJAX 跳转 5 次，控制台无重复绑定与报错</td>
+                    </tr>
+                    <tr>
+                        <td>提示体系</td>
+                        <td class="ev">三套并存：<code>.flash</code>（base/login）、<code>.flash-banner</code>（layout）、<code>.toast</code>（layout）</td>
+                        <td>保留 toast 一档（右下角，2 行内）+ 页首 static banner 一档（表单错误）；删除 <code>.flash-container</code> 体系</td>
+                        <td>同一次操作只出现一种提示</td>
+                    </tr>
+                    <tr>
+                        <td>图标</td>
+                        <td class="ev">全站 emoji 61 处</td>
+                        <td>layout 内联 SVG sprite；<code>.icon</code> 类统一尺寸；替换导航、按钮、状态、弹窗标题</td>
+                        <td>深浅色下图标色随 <code>currentColor</code>；无平台差异</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3 class="blk">4.2 仪表盘 · dashboard.html（1508 → 目标 ≤ 700 行）</h3>
+        <div class="tbl-wrap">
+            <table class="doc">
+                <thead><tr><th style="width:130px">问题</th><th>现状（证据）</th><th>改造方案</th><th style="width:170px">验收</th></tr></thead>
+                <tbody>
+                    <tr>
+                        <td>首屏优先级颠倒</td>
+                        <td class="ev"><code>29-137</code> 依次是分组管理、添加服务器、API Key 三个配置表单，服务器列表在 <code>139</code> 之后</td>
+                        <td>顺序改为：统计 → 服务器列表（主）→ 折叠式「添加服务器」→ 设置抽屉（分组 / API Key / 排序）。三个表单合并进一个 <code>&lt;details&gt;</code> 或右侧抽屉</td>
+                        <td>1440×900 首屏可见 ≥ 5 行服务器</td>
+                    </tr>
+                    <tr>
+                        <td>列表过宽过挤</td>
+                        <td class="ev"><code>164-256</code> 9 列表格，操作列塞 6 个按钮（<code>214-251</code>）</td>
+                        <td>列收敛为：名称/地址 · 状态 · 玩家 · 延迟 · 分组 · 操作。ID 与协议移入名称副行（协议做小徽标）。操作保留「图表」+「更多」菜单（编辑 / 玩家 / 公开 / 麦块 / 删除）</td>
+                        <td>1024px 宽无需横向滚动；每行可点区 ≥ 44px</td>
+                    </tr>
+                    <tr>
+                        <td>视图单一</td>
+                        <td class="ev">只有表格一种视图</td>
+                        <td>卡片 / 表格双视图，选择存 <code>localStorage</code>；&lt;720px 强制卡片</td>
+                        <td>切换后刷新仍保持偏好</td>
+                    </tr>
+                    <tr>
+                        <td>分组只是标签</td>
+                        <td class="ev"><code>39-57</code> 分组与"改名/删除"表单并列；计数表达式写死 <code>if false</code>（<code>42</code>）</td>
+                        <td>分组变成列表上方的可筛选 chip（带真实计数，由模板内 <code>servers|selectattr('group_id','equalto',g.id)|list|length</code> 计算）；改名/删除进分组菜单</td>
+                        <td>点 chip 即刻过滤；计数与列表一致</td>
+                    </tr>
+                    <tr>
+                        <td>图表撑破表格</td>
+                        <td class="ev"><code>1130-1181</code> 在表格行内插入 <code>colspan=9</code> 的图表行；关闭按钮重复绑定（<code>1157</code> 与 <code>1186</code>）</td>
+                        <td>改为右侧 slide-over（宽屏 480px）或移动端全屏 sheet；同一时间只保留一个图表实例；主题切换时 <code>destroy()</code> 后按新令牌重建</td>
+                        <td>切换主题图表立即换色；无实例泄漏</td>
+                    </tr>
+                    <tr>
+                        <td>内联样式 71 处</td>
+                        <td class="ev"><code>36/40/45/50/81/90/156/205/218-229/272-282</code> 等行内写死颜色</td>
+                        <td>全部替换为组件类：<code>.chip</code>、<code>.seg</code>、<code>.btn-ghost</code>、<code>.inline-select</code>、<code>.modal-hint</code></td>
+                        <td><code>grep -c 'style=' dashboard.html</code> = 0</td>
+                    </tr>
+                    <tr>
+                        <td>脚本与结构混写</td>
+                        <td class="ev"><code>413-1508</code> 约 950 行内联 JS（刷新、筛选、图表、麦块、排序、确认框）</td>
+                        <td>拆为 <code>static/dashboard.js</code>（页面逻辑）+ <code>static/ui.js</code>（通用）；模板以 <code>data-*</code> 传配置（如 <code>data-api-status</code>）</td>
+                        <td>模板 ≤ 700 行；JS 可被 flake8 之外的 lint 检查</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3 class="blk">4.3 其余页面</h3>
+        <div class="tbl-wrap">
+            <table class="doc">
+                <thead><tr><th style="width:130px">页面</th><th>现状（证据）</th><th>改造方案</th></tr></thead>
+                <tbody>
+                    <tr>
+                        <td>公共主页<br><code>index.html</code></td>
+                        <td class="ev"><code>45-73</code> 卡片内版本/玩家/延迟 + MOTD + 玩家名单四级堆叠；<code>13-30</code> 统计卡与 dashboard 重复实现</td>
+                        <td>卡片层级改为：名称 + 状态 → 玩家/延迟（并排两列）→ MOTD（限 2 行，超出「展开」）；统计区抽成 Jinja <code>{% macro stat_card() %}</code> 供两页共用</td>
+                    </tr>
+                    <tr>
+                        <td>历史告警<br><code>alerts.html</code></td>
+                        <td class="ev"><code>7-20</code> 3 张卡落 4 列网格；<code>55-87</code> 4 列表格；<code>90-102</code> 内联分页</td>
+                        <td>统计区改 3 列自适应；列表改时间线（按天分组、左色条）；筛选改分段控件 + 快捷时间范围（今天 / 7 天 / 30 天），分页抽成 <code>.pagination</code> 组件</td>
+                    </tr>
+                    <tr>
+                        <td>监控指标<br><code>metrics.html</code></td>
+                        <td class="ev"><code>7-32</code> 6 张卡；<code>39-76</code> 8 列表格</td>
+                        <td>6 卡分 3 组（可用性 / 性能 / 数据量），每组一张卡内放 2 个指标 + 进度条；表格复用统一 table 组件并加"24h 可用率"条（现有 <code>history</code> 接口即可算，无需新后端）</td>
+                    </tr>
+                    <tr>
+                        <td>管理后台<br><code>admin.html</code></td>
+                        <td class="ev"><code>13-222</code> 开关、清理、SMTP、统计全部纵向堆叠；<code>205-222</code> 统计卡出现在页面中部；<code>315-323</code> 端口列重复</td>
+                        <td>拆分 Tab：概览 / 用户 / 服务器 / 邮件与通知 / 数据与维护。统计卡并入「概览」页首；服务器表把名字、主机、端口合并为一个内联编辑组，删除重复列；危险操作收进行尾菜单</td>
+                    </tr>
+                    <tr>
+                        <td>个人资料<br><code>profile.html</code></td>
+                        <td class="ev"><code>8-67</code> 60 行页内 <code>&lt;style&gt;</code> 定义侧栏与深色变体；表单三段平铺</td>
+                        <td>样式迁入 <code>style.css</code> 的 <code>.tabs</code> 组件；表单分区：账号信息 / 安全（改密）/ 通知（邮箱 + 冷却），每段带标题与说明</td>
+                    </tr>
+                    <tr>
+                        <td>登录 / 注册<br><code>login.html</code> <code>register.html</code></td>
+                        <td class="ev">两页各自复制 40 行脚本，且都引用不存在的 <code>#darkModeToggle</code>（<code>login:45</code>、<code>register:62</code>）</td>
+                        <td>抽 <code>templates/_auth.html</code> 外壳（品牌区 + 卡片 + 主题切换 + toast）；两页只写表单；引用统一修正</td>
+                    </tr>
+                    <tr>
+                        <td>403 / 404 / 500 / 维护页<br><code>*.html</code></td>
+                        <td class="ev">4 个页面各自写内联布局（<code>404.html</code> 全文内联）；错误页无导航</td>
+                        <td>统一 <code>_state.html</code> 外壳：图标 + 标题 + 说明 + 两个出口（返回首页 / 登录）；维护页保留倒计时位</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ============ 05 组件落点 ============ -->
+    <section id="s5">
+        <div class="sec-head">
+            <div class="sec-no">05</div>
+            <div>
+                <h2>组件清单与代码落点</h2>
+                <div class="sub">每个组件只允许一处定义，模板只写 class</div>
+            </div>
+        </div>
+        <div class="tbl-wrap">
+            <table class="doc">
+                <thead><tr><th style="width:140px">组件</th><th>统一规格</th><th style="width:210px">落点</th><th style="width:130px">替换对象</th></tr></thead>
+                <tbody>
+                    <tr><td><code>.btn</code> / <code>.btn-primary</code> / <code>.btn-ghost</code> / <code>.btn-danger</code></td><td>高 34 / 内距 8×14 / 圆角 9 / 14px；ghost 为描边无底色</td><td><code>style.css</code> 按钮段（替换 248-297）</td><td>现有 4 类按钮 + 8 处内联彩色按钮</td></tr>
+                    <tr><td><code>.card</code></td><td>surface + 1px border + 12 圆角 + shadow-1；头部 16px 600</td><td><code>style.css</code>（合并 425 与 1316）</td><td><code>.card</code> <code>.setting-card</code> <code>.server-card</code></td></tr>
+                    <tr><td><code>.stat-card</code></td><td>标签 11px muted + 数值 26px 700 + 占比条 3px；颜色由语义类决定</td><td><code>style.css</code>（替换 407-423）+ <code>templates/macros.html</code></td><td>dashboard / index / alerts / metrics / admin 五处重复</td></tr>
+                    <tr><td><code>.status-pill</code></td><td>四种语义态；圆点 7px + 文字 11.5px + 胶囊描边</td><td><code>style.css</code>（合并 506-515、907-916）</td><td><code>.server-status</code> <code>.status-badge</code> 两套</td></tr>
+                    <tr><td><code>.data-table</code></td><td>表头 surface-2 / 行高 40 / hover 高亮 / &lt;720px 转卡片（<code>data-label</code>）</td><td><code>style.css</code>（合并 <code>.admin-table</code> 与 <code>.server-table</code>）</td><td>三套表格样式</td></tr>
+                    <tr><td><code>.modal</code> / <code>.sheet</code></td><td>遮罩 rgba(0,0,0,.45) + 内容 12 圆角 + shadow-2；右侧 sheet 宽 480</td><td><code>style.css</code>（1523-1748 段整理）</td><td>4 个弹窗 + 新增图表 sheet</td></tr>
+                    <tr><td><code>.toast</code></td><td>右下角堆叠，语义色左边框，4s 自动消失</td><td><code>static/ui.js</code> + <code>style.css</code></td><td><code>.flash</code> <code>.flash-banner</code> <code>.toast</code> 三套</td></tr>
+                    <tr><td><code>.empty-state</code></td><td>虚线框 + 图标 + 一句说明 + 一个主操作</td><td><code>style.css</code>（合并 603 与 918）</td><td>5 处空状态</td></tr>
+                    <tr><td><code>.seg</code>（分段控件）</td><td>胶囊容器 + 内嵌选中态</td><td><code>style.css</code> 新增</td><td>dashboard 筛选按钮、alerts 类型筛选</td></tr>
+                    <tr><td><code>.chip</code></td><td>分组/时间范围标签，可选中</td><td><code>style.css</code> 新增</td><td>分组标签、快捷时间</td></tr>
+                    <tr><td><code>.icon</code></td><td>1em 正方形，<code>currentColor</code> 描边</td><td><code>style.css</code> + <code>layout.html</code> sprite</td><td>61 处 emoji</td></tr>
+                    <tr><td><code>.skeleton</code></td><td>1.4s 呼吸渐变，用于检测中占位</td><td><code>style.css</code> 新增</td><td>"检测中…"文字闪烁</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3 class="blk">建议的令牌代码（可直接粘到 style.css 顶部）</h3>
+        <pre><span class="c">/* ============ tokens ============ */</span>
+:root {
+  --bg: <span class="s">#f5f6fa</span>; --surface: <span class="s">#fff</span>; --surface-2: <span class="s">#eff2f8</span>; --border: <span class="s">#e3e7f0</span>;
+  --text: <span class="s">#1b1f3b</span>; --muted: <span class="s">#5f6787</span>; --faint: <span class="s">#8a92ac</span>;
+  --primary: <span class="s">#4b5bb0</span>; --primary-hover: <span class="s">#3c4a97</span>; --accent: <span class="s">#6c8dff</span>;
+  --ok: <span class="s">#15803d</span>; --ok-bg: <span class="s">#e9f8ee</span>; --bad: <span class="s">#b42318</span>; --bad-bg: <span class="s">#fdecea</span>;
+  --warn: <span class="s">#b45309</span>; --warn-bg: <span class="s">#fdf4e3</span>; --info: <span class="s">#1d4ed8</span>; --info-bg: <span class="s">#eaeffd</span>;
+  --shadow-1: 0 1px 2px rgba(27,31,59,.06);
+  --shadow-2: 0 8px 24px rgba(27,31,59,.08);
+  --r-sm: 6px; --r-md: 9px; --r-lg: 12px;
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
+}
+body.dark-mode {
+  --bg: <span class="s">#101320</span>; --surface: <span class="s">#171b2b</span>; --surface-2: <span class="s">#1f2438</span>; --border: <span class="s">#2b3147</span>;
+  --text: <span class="s">#e7eaf3</span>; --muted: <span class="s">#9aa3bf</span>; --faint: <span class="s">#7c86a4</span>;
+  --primary: <span class="s">#8093ff</span>; --primary-hover: <span class="s">#9aa9ff</span>;
+  --ok-bg: rgba(90,209,154,.12); --bad-bg: rgba(255,120,120,.12);
+  --warn-bg: rgba(245,192,74,.12); --info-bg: rgba(147,180,255,.12);
+  --shadow-1: 0 1px 2px rgba(0,0,0,.4); --shadow-2: 0 10px 30px rgba(0,0,0,.45);
+}</pre>
+
+        <h3 class="blk">PJAX 与主题的事件约定</h3>
+        <pre><span class="c">// pjax.js：替换内容后派发事件（新增约 3 行）</span>
+container.innerHTML = html;
+document.dispatchEvent(new CustomEvent(<span class="s">'pjax:load'</span>, { detail: { url: url } }));
+
+<span class="c">// dashboard.js：页面逻辑只在这里注册，天然幂等</span>
+document.addEventListener(<span class="s">'pjax:load'</span>, initDashboard);
+if (document.readyState !== <span class="s">'loading'</span>) initDashboard();
+
+<span class="c">// layout.html 主题切换后通知图表</span>
+document.dispatchEvent(new CustomEvent(<span class="s">'theme:change'</span>, { detail: { dark: newIsDark } }));</pre>
+    </section>
+
+    <!-- ============ 06 实施计划 ============ -->
+    <section id="s6">
+        <div class="sec-head">
+            <div class="sec-no">06</div>
+            <div>
+                <h2>实施计划</h2>
+                <div class="sub">先 CSS、后结构、再精修；每版可独立发布、可独立回滚</div>
+            </div>
+        </div>
+
+        <div class="plan">
+            <div class="plan-card">
+                <div class="ph"><span class="v">V1.7 设计基座</span><span class="pill info">低风险</span></div>
+                <div class="pb">
+                    <h5>目标</h5>
+                    <p>只改 <code>style.css</code>，不动模板结构，拿到 80% 的视觉统一度。</p>
+                    <h5>内容</h5>
+                    <ul class="clean" style="font-size:12.5px">
+                        <li>加令牌层，深色覆盖 191 → ≤ 25 条</li>
+                        <li>合并重复定义（<code>.input-sm</code> 等 4 组）</li>
+                        <li>统一按钮 / 卡片 / 表格 / 状态胶囊规格</li>
+                        <li>补齐 <code>.stat-grid</code> 等 6 个缺失类</li>
+                        <li>主色对比度修正、字号与间距收敛</li>
+                    </ul>
+                    <h5>验收</h5>
+                    <p class="ev" style="font-size:12.5px">8 页深浅切换无亮块；CTA 对比度 ≥ 4.5:1；CSS ≤ 1500 行；无模板改动</p>
+                </div>
+            </div>
+
+            <div class="plan-card">
+                <div class="ph"><span class="v">V1.8 信息架构</span><span class="pill warn">中风险</span></div>
+                <div class="pb">
+                    <h5>目标</h5>
+                    <p>改 <code>layout.html</code> 与 <code>dashboard.html</code>，把导航与告警入口补齐，拆掉内联样式。</p>
+                    <h5>内容</h5>
+                    <ul class="clean" style="font-size:12.5px">
+                        <li>顶栏主导航 + 高亮；用户菜单改 click</li>
+                        <li>铃铛迁移到 layout 并修复（<code>/api/alerts/count</code>）</li>
+                        <li>dashboard 排序重排、列收敛、双视图、分组 chip</li>
+                        <li>抽出 <code>static/ui.js</code>、<code>static/dashboard.js</code></li>
+                        <li>修 login/register 主题按钮报错、分组计数</li>
+                    </ul>
+                    <h5>验收</h5>
+                    <p class="ev" style="font-size:12.5px">首屏见 5 行服务器；告警角标可用；PJAX 连跳无报错；dashboard ≤ 900 行</p>
+                </div>
+            </div>
+
+            <div class="plan-card">
+                <div class="ph"><span class="v">V1.9 页面精修</span><span class="pill ghost">常规</span></div>
+                <div class="pb">
+                    <h5>目标</h5>
+                    <p>逐页精修 + 图表与主题联动 + 移动端适配 + 无障碍。</p>
+                    <h5>内容</h5>
+                    <ul class="clean" style="font-size:12.5px">
+                        <li>alerts 时间线、metrics 分组卡、admin Tab 化</li>
+                        <li>图表改右侧 sheet，<code>theme:change</code> 后重建</li>
+                        <li>profile / auth / 错误页统一外壳</li>
+                        <li>SVG 图标替换 61 处 emoji</li>
+                        <li>表格 &lt;720px 转卡片；焦点环与 aria</li>
+                    </ul>
+                    <h5>验收</h5>
+                    <p class="ev" style="font-size:12.5px">375px 无横向滚动；内联 style 归零；键盘可完成主要流程</p>
+                </div>
+            </div>
+        </div>
+
+        <h3 class="blk">文件级改动清单</h3>
+        <div class="tbl-wrap">
+            <table class="doc">
+                <thead><tr><th>文件</th><th style="width:90px">版本</th><th>改动性质</th></tr></thead>
+                <tbody>
+                    <tr><td><code>static/style.css</code></td><td>V1.7 → V1.9</td><td>令牌层、组件合并、深色覆盖清理、新增 seg/chip/icon/skeleton/pagination</td></tr>
+                    <tr><td><code>templates/layout.html</code></td><td>V1.8</td><td>主导航、告警铃铛、click 菜单、SVG sprite、PJAX 事件、脚本外链</td></tr>
+                    <tr><td><code>templates/dashboard.html</code></td><td>V1.8</td><td>重排区块、列收敛、双视图、分组 chip、脚本外移、样式类化</td></tr>
+                    <tr><td><code>templates/alerts.html</code></td><td>V1.9</td><td>时间线、分段筛选、统一分页</td></tr>
+                    <tr><td><code>templates/metrics.html</code></td><td>V1.9</td><td>6 卡改 3 组、表格统一、24h 可用率条</td></tr>
+                    <tr><td><code>templates/admin.html</code></td><td>V1.9</td><td>Tab 拆分、表格列合并、菜单化操作</td></tr>
+                    <tr><td><code>templates/profile.html</code></td><td>V1.9</td><td>页内样式迁出、表单分区</td></tr>
+                    <tr><td><code>templates/index.html</code></td><td>V1.9</td><td>卡片层级、MOTD 折叠、统计宏复用</td></tr>
+                    <tr><td><code>templates/{login,register,maintenance,403,404,500}.html</code></td><td>V1.9</td><td>抽 <code>_auth.html</code> / <code>_state.html</code>，修主题脚本</td></tr>
+                    <tr><td><code>static/ui.js</code>、<code>static/dashboard.js</code></td><td>V1.8</td><td>新增：通用交互 + 页面逻辑</td></tr>
+                    <tr><td><code>static/pjax.js</code></td><td>V1.8</td><td>新增 <code>pjax:load</code> 派发；可选：导航容器替换</td></tr>
+                    <tr><td><code>static/sw.js</code>、<code>static/manifest.json</code></td><td>V1.9</td><td>缓存版本号随发布更新、只缓存 <code>/static/*</code> 与离线页；PWA 配色对齐令牌</td></tr>
+                    <tr><td><code>CHANGELOG.md</code></td><td>每版</td><td>按团队约定补版本条目与设计变更说明</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3 class="blk">风险与对策</h3>
+        <div class="grid-2">
+            <div class="card">
+                <h4 class="blk" style="margin-top:0">技术风险</h4>
+                <ul class="clean">
+                    <li><strong>PJAX 重复绑定。</strong>对策：所有页面脚本改为 <code>pjax:load</code> 驱动；定时器在 <code>pageshow/卸载</code> 前清理，或在初始化前先 <code>clearInterval</code>。</li>
+                    <li><strong>SW 缓存旧样式。</strong>对策：<code>CACHE_NAME</code> 带版本（如 <code>mcmonitor-1.9.0</code>），发布脚本或手动改常量；<code>activate</code> 已会自动清理旧缓存。</li>
+                    <li><strong>图表主题重建泄漏。</strong>对策：<code>_chartInstances</code> 统一销毁入口，sheet 关闭即销毁。</li>
+                    <li><strong>CSS 变量在旧浏览器。</strong>对策：项目已依赖 <code>var(--dm-*)</code>，基线一致，无需额外兜底。</li>
+                </ul>
+            </div>
+            <div class="card">
+                <h4 class="blk" style="margin-top:0">过程风险</h4>
+                <ul class="clean">
+                    <li><strong>一次改太多导致回归难定位。</strong>对策：V1.7 只碰 CSS，可用"仅替换 style.css"回滚。</li>
+                    <li><strong>表单与 CSRF 被误伤。</strong>对策：结构改动只调整容器与类名，不动 <code>{{ csrf_input() }}</code> 与 <code>name/action</code>。</li>
+                    <li><strong>移动端表格改造影响桌面。</strong>对策：卡片化只在 <code>&lt;720px</code> 生效，桌面保持表格。</li>
+                    <li><strong>测试基线。</strong>对策：CI 的 flake8 + unittest 不受影响；另加人工回归清单（8 页 × 深浅 × 3 断点）。</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============ 07 待决策 ============ -->
+    <section id="s7">
+        <div class="sec-head">
+            <div class="sec-no">07</div>
+            <div>
+                <h2>需要拍板的 5 个问题</h2>
+                <div class="sub">确认后即可进入 V1.7 开发</div>
+            </div>
+        </div>
+        <div class="tbl-wrap">
+            <table class="doc">
+                <thead><tr><th style="width:40px">#</th><th style="width:210px">决策点</th><th>选项与建议</th></tr></thead>
+                <tbody>
+                    <tr><td>1</td><td>要不要保留"配置区块"在仪表盘首屏</td><td>A. 全部折叠进「设置」抽屉（建议，首屏聚焦监控）／B. 保留「添加服务器」常驻、其余折叠</td></tr>
+                    <tr><td>2</td><td>列表默认视图</td><td>A. 卡片（建议，移动端友好、信息更整齐）／B. 表格（信息密度高，适合服务器多的用户）</td></tr>
+                    <tr><td>3</td><td>图表呈现方式</td><td>A. 右侧 sheet（建议）／B. 行内展开但限宽／C. 独立历史页</td></tr>
+                    <tr><td>4</td><td>历史告警是否改成时间线</td><td>A. 时间线（建议，事件语义强）／B. 保留表格但加类型色条</td></tr>
+                    <tr><td>5</td><td>主按钮色下沉是否接受</td><td>A. 接受（<code>#4b5bb0</code>，满足 AA）／B. 保持 <code>#6c8dff</code>（更活泼但对比度不足）</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="callout" style="margin-top:18px">
+            <strong>下一步：</strong>确认上述 5 项 → 出 V1.7 详细任务单（按组件拆到"改哪一段 CSS"级别）→ 开发完成后按团队约定同步 <code>CHANGELOG.md</code>。
+        </div>
+    </section>
+
+    <div class="footer">
+        方案基于仓库 v1.6.3 代码通读整理，所有行号对应提交时状态。原型区块为自包含 HTML/CSS，可直接在本文件内交互预览，不依赖仓库样式表。
+    </div>
+</main>
+
+<script>
+(function () {
+    var root = document.documentElement;
+    var btn = document.getElementById('themeBtn');
+    var txt = document.getElementById('themeTxt');
+    var icon = document.getElementById('themeIcon');
+    var KEY = 'mcmonitor_doc_theme';
+
+    function apply(dark) {
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        txt.textContent = dark ? '浅色' : '深色';
+        icon.querySelector('use').setAttribute('href', dark ? '#i-sun' : '#i-moon');
+        try { localStorage.setItem(KEY, dark ? '1' : '0'); } catch (e) {}
+    }
+
+    var saved = null;
+    try { saved = localStorage.getItem(KEY); } catch (e) {}
+    if (saved === null) {
+        apply(window.matchMedia('(prefers-color-scheme: dark)').matches);
+    } else {
+        apply(saved === '1');
+    }
+
+    btn.addEventListener('click', function () {
+        apply(root.getAttribute('data-theme') !== 'dark');
+    });
+
+    document.getElementById('demoTheme').addEventListener('click', function () {
+        apply(root.getAttribute('data-theme') !== 'dark');
+    });
+
+    var mList = document.getElementById('mList');
+    var vCard = document.getElementById('viewCard');
+    var vTable = document.getElementById('viewTable');
+    function setView(isTable) {
+        mList.classList.toggle('as-table', isTable);
+        vCard.classList.toggle('on', !isTable);
+        vTable.classList.toggle('on', isTable);
+    }
+    vCard.addEventListener('click', function () { setView(false); });
+    vTable.addEventListener('click', function () { setView(true); });
+
+    var bellBtn = document.getElementById('bellBtn');
+    var bellDrop = document.getElementById('bellDrop');
+    bellBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        bellDrop.classList.toggle('open');
+    });
+    document.addEventListener('click', function (e) {
+        if (!bellDrop.contains(e.target) && e.target !== bellBtn) {
+            bellDrop.classList.remove('open');
+        }
+    });
+
+    document.querySelectorAll('.m-seg button').forEach(function (b) {
+        b.addEventListener('click', function () {
+            var sibs = b.parentElement.querySelectorAll('button');
+            sibs.forEach(function (x) { x.classList.remove('on'); });
+            b.classList.add('on');
+        });
+    });
+    document.querySelectorAll('.m-chips .m-chip').forEach(function (c) {
+        c.addEventListener('click', function () {
+            document.querySelectorAll('.m-chips .m-chip').forEach(function (x) { x.classList.remove('on'); });
+            c.classList.add('on');
+        });
+    });
+})();
+</script>
+</body>
+</html>
