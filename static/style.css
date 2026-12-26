@@ -185,8 +185,11 @@
     --shadow-topbar: 0 2px 12px rgba(42, 46, 91, 0.2);
     --shadow-knob: 0 1px 3px rgba(0, 0, 0, 0.15);
 
-    /* ---- 层级 ---- */
-    --z-overlay: 1000;
+    /* ---- 层级：按浮层类型递增，模态弹窗必须高于右侧抽屉 ---- */
+    --z-overlay: 1000;   /* 下拉菜单 / 告警面板 / Flash */
+    --z-sheet: 1100;     /* 右侧抽屉（设置、图表） */
+    --z-menu: 1200;      /* 行内「更多」菜单 */
+    --z-modal: 1300;     /* 模态弹窗（含抽屉内触发的删除确认） */
     --z-toast: 9999;
     --z-banner: 10000;
 }
@@ -1317,7 +1320,7 @@ input[type="radio"] {
     width: 100%;
     height: 100%;
     background: var(--c-overlay);
-    z-index: var(--z-overlay);
+    z-index: var(--z-modal);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2403,7 +2406,7 @@ body.dark-mode .dark-mode-toggle .icon-sun { display: inline-block; }
 .menu-wrap { position: relative; }
 .row-menu {
     position: fixed;
-    z-index: 1200;
+    z-index: var(--z-menu);
     min-width: 172px;
     padding: var(--space-2);
     background: var(--c-surface);
@@ -2439,7 +2442,7 @@ body.dark-mode .dark-mode-toggle .icon-sun { display: inline-block; }
 .sheet-overlay {
     position: fixed;
     inset: 0;
-    z-index: 1100;
+    z-index: var(--z-sheet);
     display: flex;
     justify-content: flex-end;
     background: var(--c-overlay);
@@ -2724,10 +2727,17 @@ body.dark-mode .dark-mode-toggle .icon-sun { display: inline-block; }
 .tabs {
     display: flex;
     gap: var(--space-2);
-    border-bottom: 1px solid var(--c-border);
+    /* 底部分隔线画在内边距里：tab 的 -1px 下划线正好压在这条线上，
+       既保持原视觉，又不会因为 1px 溢出产生纵向滚动条 */
+    border-bottom: none;
+    box-shadow: inset 0 -1px 0 var(--c-border);
+    padding-bottom: 1px;
     margin-bottom: var(--space-8);
     overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none; /* 保留横向滑动，隐藏滚动条占位 */
 }
+.tabs::-webkit-scrollbar { display: none; }
 .tab-btn {
     padding: var(--space-5) var(--space-7);
     margin-bottom: -1px;

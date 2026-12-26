@@ -354,7 +354,13 @@
         if (form.dataset.confirmed === '1') return;
         e.preventDefault();
         confirmDialog(msg).then(function (ok) {
-            if (!ok) return;
+            if (!ok) {
+                // 取消时撤掉提交按钮的加载态，避免按钮停在「处理中」
+                Array.prototype.forEach.call(form.querySelectorAll('.btn-saving'), function (btn) {
+                    btn.classList.remove('btn-saving');
+                });
+                return;
+            }
             form.dataset.confirmed = '1';
             form.submit();
         });

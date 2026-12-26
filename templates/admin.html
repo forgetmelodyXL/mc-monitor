@@ -391,119 +391,133 @@
 {% endblock %}
 
 {% block scripts %}
+{# PJAX 会重复执行本块脚本：所有声明包进 IIFE，只把行内事件需要的函数挂到 window #}
 <script>
-let roleModalUserId = null;
-
-function openRoleModal(userId, username, currentRole) {
-    roleModalUserId = userId;
-    document.getElementById('roleModalUsername').textContent = username;
-    document.getElementById('roleModalSelect').value = currentRole;
-    document.getElementById('roleModal').classList.remove('hidden');
-}
-
-function closeRoleModal() {
-    document.getElementById('roleModal').classList.add('hidden');
-    roleModalUserId = null;
-}
-
-function submitRoleChange() {
-    const newRole = document.getElementById('roleModalSelect').value;
-    const csrfToken = document.querySelector('input[name="_csrf_token"]').value;
-
-    fetch('/admin/users/' + roleModalUserId + '/set-role', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-            'X-Requested-With': 'XMLHttpRequest'
-        },
-        body: 'role=' + encodeURIComponent(newRole) + '&_csrf_token=' + encodeURIComponent(csrfToken)
-    })
-    .then(function (response) {
-        return response.json().then(function (data) {
-            if (response.ok) {
-                sessionStorage.setItem('_flash_msg', data.message || '角色修改成功');
-                sessionStorage.setItem('_flash_type', 'success');
-                closeRoleModal();
-                window.location.reload();
-            } else {
-                alert(data.message || '角色修改失败，请重试');
-            }
-        });
-    })
-    .catch(function () {
-        alert('网络错误，请重试');
-    });
-}
-
-// 页面加载时检查 sessionStorage 中的待显示消息
 (function () {
+    'use strict';
+
+    var roleModalUserId = null;
+
+    function openRoleModal(userId, username, currentRole) {
+        roleModalUserId = userId;
+        document.getElementById('roleModalUsername').textContent = username;
+        document.getElementById('roleModalSelect').value = currentRole;
+        document.getElementById('roleModal').classList.remove('hidden');
+    }
+
+    function closeRoleModal() {
+        document.getElementById('roleModal').classList.add('hidden');
+        roleModalUserId = null;
+    }
+
+    function submitRoleChange() {
+        var newRole = document.getElementById('roleModalSelect').value;
+        var csrfToken = document.querySelector('input[name="_csrf_token"]').value;
+
+        fetch('/admin/users/' + roleModalUserId + '/set-role', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: 'role=' + encodeURIComponent(newRole) + '&_csrf_token=' + encodeURIComponent(csrfToken)
+        })
+        .then(function (response) {
+            return response.json().then(function (data) {
+                if (response.ok) {
+                    sessionStorage.setItem('_flash_msg', data.message || '角色修改成功');
+                    sessionStorage.setItem('_flash_type', 'success');
+                    closeRoleModal();
+                    window.location.reload();
+                } else {
+                    alert(data.message || '角色修改失败，请重试');
+                }
+            });
+        })
+        .catch(function () {
+            alert('网络错误，请重试');
+        });
+    }
+
+    window.openRoleModal = openRoleModal;
+    window.closeRoleModal = closeRoleModal;
+    window.submitRoleChange = submitRoleChange;
+
+    // 页面加载时检查 sessionStorage 中的待显示消息
     var msg = sessionStorage.getItem('_flash_msg');
-    if (!msg) return;
-    var type = sessionStorage.getItem('_flash_type') || 'success';
-    sessionStorage.removeItem('_flash_msg');
-    sessionStorage.removeItem('_flash_type');
-    if (window.showToast) showToast(msg, type);
+    if (msg) {
+        var type = sessionStorage.getItem('_flash_type') || 'success';
+        sessionStorage.removeItem('_flash_msg');
+        sessionStorage.removeItem('_flash_type');
+        if (window.showToast) showToast(msg, type);
+    }
 })();
 </script>
 <script>
-// 描述文案按当前开关状态刷新，作用域限定在「邮件与通知」Tab，避免误伤概览面板
-function updateEmailDescs() {
-    var panel = document.querySelector('[data-tab-panel="email"]');
-    if (!panel) return;
-    var descs = panel.querySelectorAll('.setting-card .setting-desc');
-    var emailToggle = panel.querySelector('input[name="email_enabled"]');
-    var regToggle = panel.querySelector('input[name="registration_email_enabled"]');
-    if (descs[0] && emailToggle) {
-        descs[0].textContent = emailToggle.checked
-            ? '已开启 - 用户可接收邮件告警'
-            : '已关闭 - 所有邮件推送停止';
-    }
-    if (descs[1] && regToggle) {
-        if (!emailToggle || !emailToggle.checked) {
-            descs[1].textContent = '请先开启邮件功能';
-        } else {
-            descs[1].textContent = regToggle.checked
-                ? '已开启 - 新用户注册后收到欢迎邮件'
-                : '已关闭 - 新用户注册后不发送邮件';
+(function () {
+    'use strict';
+
+    // 描述文案按当前开关状态刷新，作用域限定在「邮件与通知」Tab，避免误伤概览面板
+    function updateEmailDescs() {
+        var panel = document.querySelector('[data-tab-panel="email"]');
+        if (!panel) return;
+        var descs = panel.querySelectorAll('.setting-card .setting-desc');
+        var emailToggle = panel.querySelector('input[name="email_enabled"]');
+        var regToggle = panel.querySelector('input[name="registration_email_enabled"]');
+        if (descs[0] && emailToggle) {
+            descs[0].textContent = emailToggle.checked
+                ? '已开启 - 用户可接收邮件告警'
+                : '已关闭 - 所有邮件推送停止';
+        }
+        if (descs[1] && regToggle) {
+            if (!emailToggle || !emailToggle.checked) {
+                descs[1].textContent = '请先开启邮件功能';
+            } else {
+                descs[1].textContent = regToggle.checked
+                    ? '已开启 - 新用户注册后收到欢迎邮件'
+                    : '已关闭 - 新用户注册后不发送邮件';
+            }
         }
     }
-}
 
-function saveEmailToggle(checkbox, field) {
-    var value = checkbox.checked ? '1' : '0';
-    var csrfToken = document.querySelector('input[name="_csrf_token"]').value;
+    function saveEmailToggle(checkbox, field) {
+        var value = checkbox.checked ? '1' : '0';
+        var csrfToken = document.querySelector('input[name="_csrf_token"]').value;
 
-    fetch('/admin/settings/email/toggle', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-            'X-Requested-With': 'XMLHttpRequest'
-        },
-        body: 'field=' + encodeURIComponent(field) + '&value=' + encodeURIComponent(value) + '&_csrf_token=' + encodeURIComponent(csrfToken)
-    })
-    .then(function (response) {
-        return response.json().then(function (data) {
-            if (response.ok) {
-                showToast(data.message, data.success ? 'success' : 'error');
-                if (!data.success) {
+        fetch('/admin/settings/email/toggle', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: 'field=' + encodeURIComponent(field) + '&value=' + encodeURIComponent(value) + '&_csrf_token=' + encodeURIComponent(csrfToken)
+        })
+        .then(function (response) {
+            return response.json().then(function (data) {
+                if (response.ok) {
+                    showToast(data.message, data.success ? 'success' : 'error');
+                    if (!data.success) {
+                        checkbox.checked = !(value === '1');
+                        return;
+                    }
+                    if (field === 'email_enabled') {
+                        var regToggle = document.querySelector('input[name="registration_email_enabled"]');
+                        if (regToggle) regToggle.disabled = value === '0';
+                    }
+                    updateEmailDescs();
+                } else {
                     checkbox.checked = !(value === '1');
-                    return;
+                    alert(data.message || '操作失败');
                 }
-                if (field === 'email_enabled') {
-                    var regToggle = document.querySelector('input[name="registration_email_enabled"]');
-                    if (regToggle) regToggle.disabled = value === '0';
-                }
-                updateEmailDescs();
-            } else {
-                checkbox.checked = !(value === '1');
-                alert(data.message || '操作失败');
-            }
+            });
+        })
+        .catch(function () {
+            checkbox.checked = !(value === '1');
+            alert('网络错误，请重试');
         });
-    })
-    .catch(function () {
-        checkbox.checked = !(value === '1');
-        alert('网络错误，请重试');
-    });
-}
+    }
+
+    window.saveEmailToggle = saveEmailToggle;
+})();
 </script>
 {% endblock %}

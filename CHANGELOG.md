@@ -26,6 +26,12 @@
 - **后台服务器表端口列重复**：主机与端口合并为一列内联编辑，列数由 7 收为 6
 - `static/sw.js` 缓存名带版本号（`mcmonitor-1.8.0`），激活时清理其它版本缓存；预缓存改为仅 `/static/` 静态资产，不再缓存需要登录的页面
 
+### 🩹 回归修复（V1.8 验收后）
+- 设置抽屉内「删除分组」的二次确认弹窗被抽屉遮罩压住、按钮点不动：层级改为令牌化（`--z-sheet: 1100` / `--z-menu: 1200` / `--z-modal: 1300`），模态弹窗恒高于右侧抽屉，抽屉自身交互不受影响
+- admin 第二次经 PJAX 进入抛 `Identifier 'roleModalUserId' has already been declared`：admin 的两段页面脚本包进 IIFE，仅把行内事件所需的 `openRoleModal` / `closeRoleModal` / `submitRoleChange` / `saveEmailToggle` 挂到 `window`；同时复查其余模板（index、alerts、dashboard、login、register 等）均为 IIFE 或外部脚本，无同类顶层 `let/const` 隐患
+- 后台 Tab 栏多出 1px 纵向滚动条：底部分隔线由 `border-bottom` 改为内阴影，配合 1px 内边距容纳 tab 的 `-1px` 下划线；隐藏滚动条轨道但保留横向滑动，视觉与原设计一致
+- 附带修复：`data-confirm` 表单取消确认后，提交按钮不再停留在「处理中」加载态
+
 ### 🎨 优化
 - 行内「更多」菜单改用 fixed 定位，避免被表格横向滚动容器裁切；滚动 / 缩放时自动收起
 - 危险操作（删除服务器 / 分组 / 用户，开启维护模式，立即清理）统一走 `data-confirm` 二次确认
@@ -34,6 +40,7 @@
 ### ✅ 测试
 - Python 3.12：`python -m unittest test_app.py -v`（14 项）、`test_old_db_compat.py`（7 项）全部通过，`flake8` 0 告警
 - Chrome 实测：浅色 / 深色、390px、PJAX 前进后退、图表 sheet 开关与主题重建、铃铛轮询与忽略、空状态、后台 Tab，25 项断言与控制台零报错
+- 回归复测（11 项断言）：抽屉内确认弹窗层级与真实鼠标点击删除、admin 二次 PJAX 进入无重复声明、Tab 栏在 1440 / 390 宽度均无多余滚动条
 
 ## [1.7.0] - 2026-12-26
 
