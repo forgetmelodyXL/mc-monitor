@@ -1,112 +1,143 @@
 {% extends "layout.html" %}
-{% from "base.html" import csrf_input with context %}
-
 {% block title %}历史告警 - MC 服务器监控{% endblock %}
 
 {% block content %}
-    <section class="stats-row">
-        <div class="stat-card stat-players">
-            <div class="stat-label">告警总数</div>
-            <div class="stat-value">{{ stats.total }}</div>
-        </div>
-        <div class="stat-card stat-offline">
-            <div class="stat-label">🚨 掉线告警</div>
-            <div class="stat-value">{{ stats.total_offline }}</div>
-        </div>
-        <div class="stat-card stat-online">
-            <div class="stat-label">✅ 恢复通知</div>
-            <div class="stat-value">{{ stats.total_online }}</div>
-        </div>
-    </section>
+<section class="stats-row stats-row-3">
+    <div class="stat-card stat-players">
+        <div class="stat-label">告警总数</div>
+        <div class="stat-value">{{ stats.total }}</div>
+    </div>
+    <div class="stat-card stat-offline">
+        <div class="stat-label">掉线告警</div>
+        <div class="stat-value">{{ stats.total_offline }}</div>
+    </div>
+    <div class="stat-card stat-online">
+        <div class="stat-label">恢复通知</div>
+        <div class="stat-value">{{ stats.total_online }}</div>
+    </div>
+</section>
 
-    <section class="card">
-        <div class="card-header">
-            <h2>📜 历史告警</h2>
-            <p class="hint">查看所有服务器的掉线/恢复告警记录</p>
-        </div>
+<section class="card">
+    <div class="card-header">
+        <h2>历史告警</h2>
+        <p class="hint">查看所有服务器的掉线 / 恢复记录</p>
+    </div>
 
-        <!-- 筛选区 -->
-        <div class="alerts-toolbar" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
-            <div class="alerts-filters" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                <a href="{{ url_for('alerts_history', page=1, type='all', start_date=start_date, end_date=end_date) }}"
-                   class="btn btn-sm {% if event_filter == 'all' %}btn-primary{% else %}btn-outline{% endif %}"
-                   style="padding: 6px 14px;">全部</a>
-                <a href="{{ url_for('alerts_history', page=1, type='offline', start_date=start_date, end_date=end_date) }}"
-                   class="btn btn-sm {% if event_filter == 'offline' %}btn-primary{% else %}btn-outline{% endif %}"
-                   style="padding: 6px 14px;">🚨 掉线</a>
-                <a href="{{ url_for('alerts_history', page=1, type='online', start_date=start_date, end_date=end_date) }}"
-                   class="btn btn-sm {% if event_filter == 'online' %}btn-primary{% else %}btn-outline{% endif %}"
-                   style="padding: 6px 14px;">✅ 恢复</a>
+    <div class="alerts-toolbar">
+        <div class="alerts-filters">
+            <div class="seg" role="group" aria-label="告警类型">
+                <a class="seg-btn{% if event_filter == 'all' %} is-active{% endif %}"
+                   href="{{ url_for('alerts_history', page=1, type='all', start_date=start_date, end_date=end_date) }}">全部</a>
+                <a class="seg-btn{% if event_filter == 'offline' %} is-active{% endif %}"
+                   href="{{ url_for('alerts_history', page=1, type='offline', start_date=start_date, end_date=end_date) }}">掉线</a>
+                <a class="seg-btn{% if event_filter == 'online' %} is-active{% endif %}"
+                   href="{{ url_for('alerts_history', page=1, type='online', start_date=start_date, end_date=end_date) }}">恢复</a>
             </div>
-            <form method="GET" action="{{ url_for('alerts_history') }}" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                <input type="hidden" name="type" value="{{ event_filter }}">
-                <label style="font-size: 13px; color: #8a8fa6;">开始日期</label>
-                <input type="date" name="start_date" value="{{ start_date }}" class="input-sm" style="padding: 6px 10px; width: auto;">
-                <label style="font-size: 13px; color: #8a8fa6;">结束日期</label>
-                <input type="date" name="end_date" value="{{ end_date }}" class="input-sm" style="padding: 6px 10px; width: auto;">
-                <button type="submit" class="btn btn-sm btn-primary">查询</button>
-                <a href="{{ url_for('alerts_history', type=event_filter) }}" class="btn btn-sm btn-outline">重置</a>
-            </form>
+            <div class="chip-row">
+                <button type="button" class="chip" data-range="today">今天</button>
+                <button type="button" class="chip" data-range="7">最近 7 天</button>
+                <button type="button" class="chip" data-range="30">最近 30 天</button>
+            </div>
         </div>
 
-        <!-- 告警列表 -->
-        <div class="alerts-list">
-            {% if alerts %}
-                <table class="admin-table">
-                    <thead>
-                        <tr>
-                            <th>时间</th>
-                            <th>类型</th>
-                            <th>服务器</th>
-                            <th>信息</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for alert in alerts %}
-                        <tr>
-                            <td style="white-space: nowrap;">{{ alert.created_at }}</td>
-                            <td style="text-align: center;">
-                                {% if alert.event_type == 'offline' %}
-                                    <span style="color: #e35d5d; font-weight: 600;">🚨 掉线</span>
-                                {% else %}
-                                    <span style="color: #4caf50; font-weight: 600;">✅ 恢复</span>
-                                {% endif %}
-                            </td>
-                            <td>
-                                <div style="font-weight: 600;">{{ alert.server_name or '已删除服务器 #' ~ alert.server_id }}</div>
-                                {% if alert.host %}
-                                <div style="color: #8a8fa6; font-size: 12px; margin-top: 2px;">
-                                    {{ alert.host }}:{{ alert.port }}
-                                </div>
-                                {% endif %}
-                            </td>
-                            <td>{{ alert.message }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+        <form class="alerts-range-form" id="alertsRangeForm" method="GET" action="{{ url_for('alerts_history') }}">
+            <input type="hidden" name="type" value="{{ event_filter }}">
+            <label for="startDate">开始</label>
+            <input type="date" id="startDate" name="start_date" value="{{ start_date }}">
+            <label for="endDate">结束</label>
+            <input type="date" id="endDate" name="end_date" value="{{ end_date }}">
+            <button type="submit" class="btn btn-sm btn-primary">查询</button>
+            <a class="btn btn-sm btn-ghost" href="{{ url_for('alerts_history', type=event_filter) }}">重置</a>
+        </form>
+    </div>
 
-                <!-- 分页 -->
-                {% if total_pages > 1 %}
-                <div class="pagination" style="display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 24px; padding: 16px; border-top: 1px solid #e6e8f3;">
-                    <a href="{{ url_for('alerts_history', page=1, type=event_filter, start_date=start_date, end_date=end_date) }}"
-                       class="btn btn-outline btn-sm" {% if page == 1 %}style="opacity:0.4;pointer-events:none;"{% endif %}>« 首页</a>
-                    <a href="{{ url_for('alerts_history', page=page-1, type=event_filter, start_date=start_date, end_date=end_date) }}"
-                       class="btn btn-outline btn-sm" {% if page == 1 %}style="opacity:0.4;pointer-events:none;"{% endif %}>上一页</a>
-                    <span style="padding: 0 12px; font-weight: 600;">第 {{ page }} / {{ total_pages }} 页（共 {{ total }} 条）</span>
-                    <a href="{{ url_for('alerts_history', page=page+1, type=event_filter, start_date=start_date, end_date=end_date) }}"
-                       class="btn btn-outline btn-sm" {% if page == total_pages %}style="opacity:0.4;pointer-events:none;"{% endif %}>下一页</a>
-                    <a href="{{ url_for('alerts_history', page=total_pages, type=event_filter, start_date=start_date, end_date=end_date) }}"
-                       class="btn btn-outline btn-sm" {% if page == total_pages %}style="opacity:0.4;pointer-events:none;"{% endif %}>末页 »</a>
-                </div>
-                {% endif %}
-            {% else %}
-                <div class="empty-state">
-                    <div style="font-size: 48px; margin-bottom: 12px;">📭</div>
-                    <div style="font-size: 16px; color: #2a2e5b; margin-bottom: 8px; font-weight: 600;">暂无告警记录</div>
-                    <div style="font-size: 13px; color: #8a8fa6;">后台监控系统每 60 秒检测一次服务器状态，状态变化时会自动生成告警</div>
-                </div>
+    {% if alerts %}
+    <div class="timeline">
+        {% set ns = namespace(day='') %}
+        {% for alert in alerts %}
+            {% set day = alert.created_at[:10] %}
+            {% if day != ns.day %}
+                {% set ns.day = day %}
+            <div class="timeline-day" data-date="{{ day }}">{{ day }}</div>
             {% endif %}
+        <div class="timeline-item {% if alert.event_type == 'offline' %}is-bad{% else %}is-ok{% endif %}">
+            <span class="timeline-ic {% if alert.event_type == 'offline' %}is-bad{% else %}is-ok{% endif %}">
+                <svg class="icon" aria-hidden="true">
+                    <use href="#{% if alert.event_type == 'offline' %}i-alert{% else %}i-check{% endif %}"/>
+                </svg>
+            </span>
+            <div class="timeline-main">
+                <div class="timeline-title">
+                    {{ alert.server_name or '已删除服务器 #' ~ alert.server_id }}
+                    <span class="timeline-kind">{{ '掉线' if alert.event_type == 'offline' else '恢复' }}</span>
+                </div>
+                <div class="timeline-meta">
+                    {% if alert.host %}{{ alert.host }}:{{ alert.port }} · {% endif %}{{ alert.message }}
+                </div>
+            </div>
+            <time class="timeline-time" datetime="{{ alert.created_at }}">{{ alert.created_at[11:16] }}</time>
         </div>
-    </section>
+        {% endfor %}
+    </div>
+
+    {% if total_pages > 1 %}
+    <nav class="pagination" aria-label="告警分页">
+        <a class="btn btn-outline btn-sm{% if page == 1 %} is-disabled{% endif %}"
+           href="{{ url_for('alerts_history', page=1, type=event_filter, start_date=start_date, end_date=end_date) }}">« 首页</a>
+        <a class="btn btn-outline btn-sm{% if page == 1 %} is-disabled{% endif %}"
+           href="{{ url_for('alerts_history', page=page-1, type=event_filter, start_date=start_date, end_date=end_date) }}">上一页</a>
+        <span class="pagination-info">第 {{ page }} / {{ total_pages }} 页（共 {{ total }} 条）</span>
+        <a class="btn btn-outline btn-sm{% if page == total_pages %} is-disabled{% endif %}"
+           href="{{ url_for('alerts_history', page=page+1, type=event_filter, start_date=start_date, end_date=end_date) }}">下一页</a>
+        <a class="btn btn-outline btn-sm{% if page == total_pages %} is-disabled{% endif %}"
+           href="{{ url_for('alerts_history', page=total_pages, type=event_filter, start_date=start_date, end_date=end_date) }}">末页 »</a>
+    </nav>
+    {% endif %}
+    {% else %}
+    <div class="empty-state">
+        <svg class="icon empty-icon" aria-hidden="true"><use href="#i-bell"/></svg>
+        <p class="empty-title">暂无告警记录</p>
+        <p class="empty-desc">后台每 60 秒检测一次服务器状态，状态变化时会自动生成告警。</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    function ymd(d) {
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')
+            + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    // 快捷时间范围：填入日期后提交现有 GET 查询
+    document.querySelectorAll('[data-range]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var range = this.getAttribute('data-range');
+            var end = new Date();
+            var start = new Date();
+            if (range !== 'today') start.setDate(start.getDate() - (parseInt(range, 10) - 1));
+            var startEl = document.getElementById('startDate');
+            var endEl = document.getElementById('endDate');
+            var form = document.getElementById('alertsRangeForm');
+            if (!startEl || !endEl || !form) return;
+            startEl.value = ymd(start);
+            endEl.value = ymd(end);
+            form.submit();
+        });
+    });
+
+    // 日期抬头补充「今天 / 昨天」
+    var today = ymd(new Date());
+    var yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    var ymdYesterday = ymd(yesterday);
+    document.querySelectorAll('.timeline-day[data-date]').forEach(function (el) {
+        var date = el.getAttribute('data-date');
+        var label = date === today ? '今天' : (date === ymdYesterday ? '昨天' : '');
+        el.textContent = label ? (label + ' · ' + date) : date;
+    });
+})();
+</script>
 {% endblock %}

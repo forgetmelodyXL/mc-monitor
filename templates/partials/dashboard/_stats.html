@@ -1,0 +1,19 @@
+{# 仪表盘统计卡：数据由 /api/status 轮询刷新 #}
+<section class="stats-row" id="statsRow">
+    <div class="stat-card">
+        <div class="stat-label">服务器总数</div>
+        <div class="stat-value" id="statTotal">{{ servers|length }}</div>
+    </div>
+    <div class="stat-card stat-online">
+        <div class="stat-label">在线</div>
+        <div class="stat-value" id="statOnline">—</div>
+    </div>
+    <div class="stat-card stat-offline">
+        <div class="stat-label">离线</div>
+        <div class="stat-value" id="statOffline">—</div>
+    </div>
+    <div class="stat-card stat-players">
+        <div class="stat-label">玩家总数</div>
+        <div class="stat-value" id="statPlayers">—</div>
+    </div>
+</section>

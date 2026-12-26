@@ -1,0 +1,159 @@
+{% from "base.html" import csrf_input with context %}
+
+{# ---------- 分组下拉 ---------- #}
+{% macro group_select(s) %}
+<form method="POST" action="{{ url_for('server_set_group', server_id=s.id) }}" class="group-set-form">
+    {{ csrf_input() }}
+    <select name="group_id" class="inline-select" onchange="this.form.submit()" aria-label="所属分组">
+        <option value="">未分组</option>
+        {% for g in groups %}
+        <option value="{{ g.id }}" {% if s.group_id == g.id %}selected{% endif %}>{{ g.name }}</option>
+        {% endfor %}
+    </select>
+</form>
+{% endmacro %}
+
+{# ---------- 行内操作：图表 + 更多菜单 ---------- #}
+{% macro server_actions(s) %}
+<div class="row-actions">
+    <button type="button" class="btn btn-sm btn-ghost btn-show-chart" data-server-id="{{ s.id }}">
+        <svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg><span>图表</span>
+    </button>
+    <div class="menu-wrap">
+        <button type="button" class="btn btn-sm btn-ghost btn-icon btn-row-menu" data-server-id="{{ s.id }}"
+                aria-haspopup="true" aria-expanded="false" aria-label="更多操作">
+            <svg class="icon" aria-hidden="true"><use href="#i-dots"/></svg>
+        </button>
+        <div class="row-menu hidden">
+            <button type="button" class="row-menu-item btn-edit-server" data-server-id="{{ s.id }}">
+                <svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg>编辑
+            </button>
+            <button type="button" class="row-menu-item btn-show-players" data-server-id="{{ s.id }}">
+                <svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>在线玩家
+            </button>
+            <form method="POST" action="{{ url_for('server_toggle_public', server_id=s.id) }}"
+                  class="public-toggle-form" data-server-id="{{ s.id }}">
+                {{ csrf_input() }}
+                <button type="submit" class="row-menu-item btn-public-toggle">
+                    {% if s.is_public %}
+                    <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span class="btn-label">设为私有</span>
+                    {% else %}
+                    <svg class="icon" aria-hidden="true"><use href="#i-unlock"/></svg><span class="btn-label">设为公开</span>
+                    {% endif %}
+                </button>
+            </form>
+            <button type="button" class="row-menu-item btn-minekuai-open" data-server-id="{{ s.id }}">
+                <svg class="icon" aria-hidden="true"><use href="#i-power"/></svg>麦块控制
+            </button>
+            <div class="row-menu-divider"></div>
+            <form method="POST" action="{{ url_for('server_delete', server_id=s.id) }}"
+                  data-confirm="确定删除服务器「{{ s.name }}」？此操作不可恢复。">
+                {{ csrf_input() }}
+                <button type="submit" class="row-menu-item is-danger">
+                    <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>删除
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endmacro %}
+
+{# ---------- 卡片视图 ---------- #}
+{% macro server_card(s) %}
+<article class="server-card-item server-item" data-server-id="{{ s.id }}"
+         data-group-id="{{ s.group_id if s.group_id is not none else '' }}"
+         data-host="{{ s.host }}" data-port="{{ s.port }}" data-protocol="{{ s.protocol }}"
+         data-is-public="{{ '1' if s.is_public else '0' }}"
+         data-show-players="{{ '1' if s.show_players else '0' }}"
+         data-minekuai-instance-id="{{ s.minekuai_instance_id or '' }}"
+         data-status="loading">
+    <div class="server-card-head">
+        <div class="server-card-title">
+            <span class="server-name-cell">{{ s.name }}</span>
+            <span class="protocol-badge">{{ s.protocol|upper }}</span>
+        </div>
+        <span class="server-status status-loading">检测中…</span>
+    </div>
+    <div class="server-addr-cell">{{ s.host }}:{{ s.port }}</div>
+    <div class="server-card-metrics">
+        <div class="server-metric">
+            <span class="meta-label">玩家</span>
+            <span class="meta-players">—</span>
+        </div>
+        <div class="server-metric">
+            <span class="meta-label">延迟</span>
+            <span class="meta-latency">—</span>
+        </div>
+        <div class="server-metric">
+            <span class="meta-label">版本</span>
+            <span class="meta-version">—</span>
+        </div>
+    </div>
+    <div class="server-card-foot">
+        {{ group_select(s) }}
+        {{ server_actions(s) }}
+    </div>
+</article>
+{% endmacro %}
+
+{# ---------- 表格视图（6 列：名称/地址 · 状态 · 玩家 · 延迟 · 分组 · 操作） ---------- #}
+{% macro server_row(s) %}
+<tr class="server-row server-item" data-server-id="{{ s.id }}"
+    data-group-id="{{ s.group_id if s.group_id is not none else '' }}"
+    data-host="{{ s.host }}" data-port="{{ s.port }}" data-protocol="{{ s.protocol }}"
+    data-is-public="{{ '1' if s.is_public else '0' }}"
+    data-show-players="{{ '1' if s.show_players else '0' }}"
+    data-minekuai-instance-id="{{ s.minekuai_instance_id or '' }}"
+    data-status="loading">
+    <td class="cell-name">
+        <div class="name-line">
+            <span class="server-name-cell">{{ s.name }}</span>
+            <span class="protocol-badge">{{ s.protocol|upper }}</span>
+        </div>
+        <div class="server-addr-cell">{{ s.host }}:{{ s.port }}</div>
+    </td>
+    <td class="cell-status">
+        <span class="server-status status-loading">检测中…</span>
+        <span class="meta-version cell-sub">—</span>
+    </td>
+    <td class="meta-players">—</td>
+    <td class="meta-latency">—</td>
+    <td>{{ group_select(s) }}</td>
+    <td>{{ server_actions(s) }}</td>
+</tr>
+{% endmacro %}
+
+{# ---------- 列表容器 ---------- #}
+{% if servers %}
+<div class="server-list" id="serverList" data-view="cards">
+    <div class="server-cards" id="serverCards">
+        {% for s in servers %}{{ server_card(s) }}{% endfor %}
+    </div>
+    <div class="server-table-wrap">
+        <table class="server-table data-table">
+            <thead>
+                <tr>
+                    <th>名称 / 地址</th>
+                    <th>状态</th>
+                    <th>玩家</th>
+                    <th>延迟</th>
+                    <th>分组</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="serverTableBody">
+                {% for s in servers %}{{ server_row(s) }}{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="empty-state" id="serverEmptyState">
+    <svg class="icon empty-icon" aria-hidden="true"><use href="#i-server"/></svg>
+    <p class="empty-title">还没有服务器</p>
+    <p class="empty-desc">添加第一台服务器后，面板会每 30 秒自动刷新它的状态。</p>
+    <button type="button" class="btn btn-sm btn-primary" data-open-settings="add">
+        <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>添加服务器</span>
+    </button>
+</div>
+{% endif %}

@@ -1,0 +1,80 @@
+{# 顶栏内容：整页渲染与 PJAX 局部替换共用同一份结构 #}
+{% from "base.html" import csrf_input with context %}
+{% set ep = request.endpoint or '' %}
+<div class="topbar-inner">
+    <a class="brand" href="{{ url_for('index') }}">
+        <span class="brand-icon" aria-hidden="true"><svg class="icon"><use href="#i-pick"/></svg></span>
+        <span class="brand-text">MC 服务器监控</span>
+        <span class="brand-version">v{{ app_version }}</span>
+    </a>
+
+    <nav class="main-nav" aria-label="主导航">
+        <a class="main-nav-link{% if ep == 'index' %} is-active{% endif %}"
+           href="{{ url_for('index') }}"{% if ep == 'index' %} aria-current="page"{% endif %}>总览</a>
+        <a class="main-nav-link{% if ep == 'dashboard' %} is-active{% endif %}"
+           href="{{ url_for('dashboard') }}"{% if ep == 'dashboard' %} aria-current="page"{% endif %}>服务器</a>
+        <a class="main-nav-link{% if ep == 'alerts_history' %} is-active{% endif %}"
+           href="{{ url_for('alerts_history') }}"{% if ep == 'alerts_history' %} aria-current="page"{% endif %}>告警</a>
+        {% if session.get('is_admin') %}
+        <a class="main-nav-link{% if ep == 'metrics' %} is-active{% endif %}"
+           href="{{ url_for('metrics') }}"{% if ep == 'metrics' %} aria-current="page"{% endif %}>指标</a>
+        <a class="main-nav-link{% if ep == 'admin_panel' %} is-active{% endif %}"
+           href="{{ url_for('admin_panel') }}"{% if ep == 'admin_panel' %} aria-current="page"{% endif %}>后台</a>
+        {% endif %}
+    </nav>
+
+    <div class="topbar-right">
+        {% if session.get('user_id') %}
+        <div class="alerts-bell-wrap" id="alertsBellWrap">
+            <button type="button" class="icon-btn alerts-bell" id="alertsBell"
+                    aria-label="告警通知" aria-haspopup="true" aria-expanded="false">
+                <svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>
+                <span class="alerts-badge hidden" id="alertsBadge">0</span>
+            </button>
+            <div class="alerts-dropdown hidden" id="alertsDropdown" role="menu" aria-labelledby="alertsBell">
+                <div class="alerts-dropdown-head">
+                    <span>未读告警 <b id="alertsCount">0</b></span>
+                    <button type="button" class="link-btn" id="ackAllAlerts">全部忽略</button>
+                </div>
+                <div class="alerts-dropdown-list" id="alertsList"></div>
+                <a class="alerts-dropdown-foot" href="{{ url_for('alerts_history') }}">
+                    查看全部告警 <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+                </a>
+            </div>
+        </div>
+        {% endif %}
+
+        <button type="button" class="dark-mode-toggle icon-btn" id="darkModeToggle"
+                title="切换深色/浅色模式" aria-label="切换深色/浅色模式" aria-pressed="false">
+            <svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+            <svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+        </button>
+
+        {% if session.get('user_id') %}
+        <div class="user-dropdown" id="userDropdown">
+            <button type="button" class="user-dropdown-btn user-tag" id="userMenuBtn"
+                    aria-haspopup="true" aria-expanded="false">
+                <span class="user-tag-name">{{ session.get('username', '') }} · {{ role_label }}</span>
+                <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+            </button>
+            <div class="user-dropdown-menu" id="userMenu" role="menu" aria-labelledby="userMenuBtn">
+                <a href="{{ url_for('user_profile') }}" class="user-dropdown-item">个人资料</a>
+                <a href="{{ url_for('alerts_history') }}" class="user-dropdown-item">历史告警</a>
+                {% if session.get('is_admin') %}
+                <div class="user-dropdown-divider"></div>
+                <a href="{{ url_for('metrics') }}" class="user-dropdown-item">监控指标</a>
+                <a href="{{ url_for('admin_panel') }}" class="user-dropdown-item">管理后台</a>
+                {% endif %}
+                <div class="user-dropdown-divider"></div>
+                <form method="POST" action="{{ url_for('logout') }}" class="user-dropdown-form">
+                    {{ csrf_input() }}
+                    <button type="submit" class="user-dropdown-item user-dropdown-item-logout">注销</button>
+                </form>
+            </div>
+        </div>
+        {% else %}
+        <a href="{{ url_for('login') }}" class="btn btn-sm btn-primary">登录</a>
+        <a href="{{ url_for('register') }}" class="btn btn-sm btn-outline">注册</a>
+        {% endif %}
+    </div>
+</div>

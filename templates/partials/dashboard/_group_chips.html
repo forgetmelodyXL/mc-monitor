@@ -1,0 +1,17 @@
+{# 分组筛选 chip：计数按当前用户服务器实时计算 #}
+{% set ungrouped = servers|rejectattr('group_id')|list|length %}
+<div class="chip-row" id="groupChips" role="group" aria-label="分组筛选">
+    <button type="button" class="chip is-active" data-group="all">
+        全部<b>{{ servers|length }}</b>
+    </button>
+    {% for g in groups %}
+    <button type="button" class="chip" data-group="{{ g.id }}">
+        {{ g.name }}<b>{{ servers|selectattr('group_id', 'equalto', g.id)|list|length }}</b>
+    </button>
+    {% endfor %}
+    {% if ungrouped %}
+    <button type="button" class="chip" data-group="none">
+        未分组<b>{{ ungrouped }}</b>
+    </button>
+    {% endif %}
+</div>

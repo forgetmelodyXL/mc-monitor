@@ -1,0 +1,44 @@
+{# 服务器列表工具栏：搜索 / 状态筛选 / 视图切换 / 刷新 / 设置 / 添加 #}
+<div class="server-toolbar">
+    <div class="search-field">
+        <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+        <input type="search" id="serverSearch" placeholder="搜索名称或地址" aria-label="搜索服务器名称或地址">
+    </div>
+
+    <div class="seg" role="group" aria-label="状态筛选">
+        <button type="button" class="seg-btn is-active" data-filter="all">全部</button>
+        <button type="button" class="seg-btn" data-filter="online">在线</button>
+        <button type="button" class="seg-btn" data-filter="offline">离线</button>
+    </div>
+
+    <div class="seg view-toggle" role="group" aria-label="视图切换">
+        <button type="button" class="seg-btn is-active" data-view="cards" aria-label="卡片视图" title="卡片视图">
+            <svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>
+        </button>
+        <button type="button" class="seg-btn" data-view="table" aria-label="表格视图" title="表格视图">
+            <svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>
+        </button>
+    </div>
+
+    <span class="server-count" id="serverCountLabel">—</span>
+
+    <div class="toolbar-actions">
+        <button type="button" class="btn btn-sm btn-ghost" id="refreshBtn">
+            <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg><span>刷新</span>
+        </button>
+        <button type="button" class="btn btn-sm btn-ghost" id="settingsBtn">
+            <svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>设置</span>
+        </button>
+        <button type="button" class="btn btn-sm btn-primary" id="addServerBtn" data-open-settings="add">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>添加服务器</span>
+        </button>
+    </div>
+</div>
+
+<div class="server-toolbar-meta">
+    <span id="lastRefresh">尚未刷新</span>
+    <label class="auto-refresh">
+        <input type="checkbox" id="autoRefresh" checked>
+        每 30 秒自动刷新
+    </label>
+</div>

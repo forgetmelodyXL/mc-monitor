@@ -5,6 +5,36 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.8.0] - 2026-12-26
+
+### ✨ 新增
+- **UI 重设计 V1.8（外壳 + 仪表盘）**：顶栏改为「品牌 / 主导航 / 右侧动作」三段式，主导航 5 个页面（总览 · 服务器 · 告警 · 指标 · 后台）平铺展示并按 `request.endpoint` 高亮，不再依赖 `:hover` 下拉；桌面保留悬停展开用户菜单，触屏改为点击展开（`aria-expanded` 同步）
+- **仪表盘设置抽屉**：分组管理、添加服务器、麦块 API Key、服务器排序四段配置统一收进右侧 480px 抽屉，首屏只保留统计与服务器列表（1440×900 可见 7 行）
+- **卡片 / 表格双视图**：默认卡片视图，切换偏好写入 `localStorage`，宽度 <720px 强制卡片；表格由 9 列收敛为 6 列（名称/地址 · 状态 · 玩家 · 延迟 · 分组 · 操作），ID 与协议徽标移入名称副行
+- **图表改为右侧 slide-over**：480px 抽屉承载单个 Chart 实例，关闭即销毁，主题切换后按新令牌重建；移动端转为全屏 sheet；Chart.js 缺失时按需从原 CDN 加载
+- **历史告警时间线**：按天分组（今天 / 昨天 / 日期），左侧色条区分掉线与恢复，配「全部 / 掉线 / 恢复」分段筛选与「今天 / 最近 7 天 / 最近 30 天」快捷范围，数据仍取现有 `alerts` 查询
+- **管理后台按功能拆 Tab**：概览 / 用户 / 服务器 / 邮件与通知 / 数据与维护
+- **全站 SVG 图标 sprite**：新增 `templates/partials/_icons.html`，仪表盘按钮的 emoji 换成内联 SVG，不引图标库与 CDN
+- 新增 `static/ui.js`、`static/dashboard.js`，页面脚本从模板中拆出；`templates/dashboard.html` 由 1508 行拆成 7 个 partial，主文件 29 行
+
+### 🔧 修复
+- **告警铃铛脚本失效**：补齐 `#alertsBell / #alertsBadge / #alertsDropdown / #alertsList / #ackAllAlerts` DOM，接通 `/api/alerts/count` 30 秒轮询、未读列表与「全部忽略」，移除了永不赋值的 `window._applyAlertDarkMode`
+- **PJAX 顶栏不更新**：`_pjax` 分支改为返回「标题 + 顶栏片段 + 提示条 + 内容」，`pjax.js` 用 DOMParser 同步 `.topbar-inner`、flash 与 CSRF meta，并派发 `pjax:load`；页面脚本改为幂等初始化 + `AbortController` 解绑，修复前进/后退时导航高亮错位、加载中再次导航被丢弃的问题
+- **分组计数写死**：`if false` 硬编码分支改为按 `group_id` 实时统计，分组 chip 计数与列表一致
+- **仪表盘 71 处内联 style 归零**：全部迁移为 CSS 类并适配深色令牌
+- **登录 / 注册页空引用**：移除对不存在的 `#darkModeToggle` 的读写，改为只按本地偏好应用主题
+- **后台服务器表端口列重复**：主机与端口合并为一列内联编辑，列数由 7 收为 6
+- `static/sw.js` 缓存名带版本号（`mcmonitor-1.8.0`），激活时清理其它版本缓存；预缓存改为仅 `/static/` 静态资产，不再缓存需要登录的页面
+
+### 🎨 优化
+- 行内「更多」菜单改用 fixed 定位，避免被表格横向滚动容器裁切；滚动 / 缩放时自动收起
+- 危险操作（删除服务器 / 分组 / 用户，开启维护模式，立即清理）统一走 `data-confirm` 二次确认
+- 告警类型、在线状态等状态点改为 CSS 绘制，不再依赖 emoji
+
+### ✅ 测试
+- Python 3.12：`python -m unittest test_app.py -v`（14 项）、`test_old_db_compat.py`（7 项）全部通过，`flake8` 0 告警
+- Chrome 实测：浅色 / 深色、390px、PJAX 前进后退、图表 sheet 开关与主题重建、铃铛轮询与忽略、空状态、后台 Tab，25 项断言与控制台零报错
+
 ## [1.7.0] - 2026-12-26
 
 ### 🎨 优化

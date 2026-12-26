@@ -1,0 +1,152 @@
+{% from "base.html" import csrf_input with context %}
+
+{# ---------- 在线玩家 ---------- #}
+<div class="modal-overlay hidden" id="playersModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="playersModalTitle">在线玩家</h3>
+            <button type="button" class="modal-close" id="playersModalClose" aria-label="关闭">
+                <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div id="playersListContainer" class="players-list players-modal-list"></div>
+            <div class="modal-setting-row">
+                <div>
+                    <div class="modal-setting-title">公共页面显示玩家</div>
+                    <p class="modal-hint">关闭后，公共服务器页面只显示在线 / 离线状态，不显示玩家具体名字。</p>
+                </div>
+                <form id="showPlayersToggleForm" method="POST" action="">
+                    {{ csrf_input() }}
+                    <button type="submit" class="btn btn-sm btn-ghost" id="showPlayersToggleBtn">正在…</button>
+                </form>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-outline" id="playersCancelBtn">关闭</button>
+        </div>
+    </div>
+</div>
+
+{# ---------- 编辑服务器 ---------- #}
+<div class="modal-overlay hidden" id="editModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>编辑服务器</h3>
+            <button type="button" class="modal-close" id="editModalClose" aria-label="关闭">
+                <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+            </button>
+        </div>
+        <div class="modal-body">
+            <form id="editForm" method="POST" action="">
+                {{ csrf_input() }}
+                <div class="form-group">
+                    <label for="editName">名称</label>
+                    <input type="text" name="name" id="editName" required maxlength="64" placeholder="服务器名称">
+                </div>
+                <div class="form-group">
+                    <label for="editHost">地址 (Host)</label>
+                    <input type="text" name="host" id="editHost" required maxlength="253" placeholder="地址">
+                </div>
+                <div class="form-group">
+                    <label for="editPort">端口</label>
+                    <input type="number" name="port" id="editPort" min="1" max="65535" required placeholder="端口">
+                </div>
+                <div class="form-group">
+                    <label for="editProtocol">协议</label>
+                    <select name="protocol" id="editProtocol" class="inline-select">
+                        <option value="java">Java</option>
+                        <option value="bedrock">Bedrock</option>
+                        <option value="http">HTTP(s)</option>
+                        <option value="tcp">TCP</option>
+                    </select>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-primary" id="editSaveBtn">保存</button>
+            <button type="button" class="btn btn-outline" id="editCancelBtn">取消</button>
+        </div>
+    </div>
+</div>
+
+{# ---------- 麦块联机控制 ---------- #}
+<div class="modal-overlay hidden" id="minekuaiModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>麦块联机控制</h3>
+            <button type="button" class="modal-close" id="minekuaiModalClose" aria-label="关闭">
+                <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div id="mkServerName" class="mk-server-name">—</div>
+            <div class="mk-status-label" id="mkStatusLabel">尚未绑定实例 ID</div>
+
+            <form id="mkBindForm" onsubmit="return false;" class="mk-bind-row">
+                {{ csrf_input() }}
+                <label class="meta-label mk-label" for="mkInstanceId">实例 ID</label>
+                <input type="text" name="instance_id" id="mkInstanceId" placeholder="如：xyz123abc" class="input-sm mk-flex">
+                <button type="submit" class="btn btn-sm btn-minekuai-save" id="mkBindBtn">保存</button>
+            </form>
+
+            <div class="mk-actions-row">
+                <button type="button" class="btn btn-sm btn-minekuai-power" data-action="start" id="mkPowerStart">启动</button>
+                <button type="button" class="btn btn-sm btn-minekuai-power" data-action="restart" id="mkPowerRestart">重启</button>
+                <button type="button" class="btn btn-sm btn-minekuai-power" data-action="stop" id="mkPowerStop">停止</button>
+                <button type="button" class="btn btn-sm btn-minekuai-power btn-minekuai-danger" data-action="kill" id="mkPowerKill">强制关闭</button>
+                <button type="button" class="btn btn-sm btn-minekuai-secondary" data-action="resources" id="mkResources">资源</button>
+            </div>
+
+            <form id="mkCmdForm" onsubmit="return false;" class="mk-cmd-row">
+                <input type="text" name="command" id="mkCmdInput" placeholder="发送到服务器控制台，如: help"
+                       class="input-sm mk-flex" autocomplete="off">
+                <button type="submit" class="btn btn-sm btn-primary">执行</button>
+            </form>
+
+            <pre class="mk-output hidden" id="mkOutput"></pre>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-outline" id="mkCancelBtn">关闭</button>
+        </div>
+    </div>
+</div>
+
+{# ---------- 排序 ---------- #}
+<div class="modal-overlay hidden" id="sortModal">
+    <div class="modal-content modal-md">
+        <div class="modal-header">
+            <h3>修改服务器排序</h3>
+            <button type="button" class="modal-close" data-sort-close aria-label="关闭">
+                <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+            </button>
+        </div>
+        <div class="modal-body">
+            <p class="modal-hint">使用 ▲▼ 调整顺序，保存后列表按此处顺序显示。</p>
+            <ul id="sortList" class="sort-list"></ul>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-outline" data-sort-close>取消</button>
+            <button type="button" class="btn btn-primary" id="sortSaveBtn">保存排序</button>
+        </div>
+    </div>
+</div>
+
+{# ---------- 删除确认 ---------- #}
+<div class="modal-overlay hidden" id="confirmOverlay" aria-hidden="true">
+    <div class="modal-content modal-sm">
+        <div class="modal-header modal-header-danger">
+            <h3>确认删除</h3>
+            <button type="button" class="modal-close" data-confirm-cancel aria-label="关闭">
+                <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+            </button>
+        </div>
+        <div class="modal-body modal-body-center">
+            <p id="confirmMsg" class="confirm-msg"></p>
+        </div>
+        <div class="modal-footer modal-footer-center">
+            <button type="button" class="btn btn-sm btn-ghost" data-confirm-cancel>取消</button>
+            <button type="button" class="btn btn-sm btn-danger" id="confirmOkBtn">确认删除</button>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,125 @@
+{% from "base.html" import csrf_input with context %}
+
+{# 右侧「设置」抽屉：分组管理 / 添加服务器 / API Key / 排序，首屏只留统计与服务器列表 #}
+<div class="sheet-overlay hidden" id="settingsOverlay">
+    <aside class="sheet sheet-right" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <header class="sheet-head">
+            <h2 id="settingsTitle">设置</h2>
+            <button type="button" class="icon-btn" data-close-sheet="settings" aria-label="关闭设置">
+                <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+            </button>
+        </header>
+
+        <div class="sheet-body">
+            <section class="sheet-section" id="settingsAdd">
+                <h3 class="sheet-section-title">添加服务器</h3>
+                <form class="stack-form" method="POST" action="{{ url_for('server_add') }}">
+                    {{ csrf_input() }}
+                    <div class="form-group">
+                        <label for="addName">名称</label>
+                        <input type="text" id="addName" name="name" placeholder="如：我的生存服" required maxlength="64">
+                    </div>
+                    <div class="form-group">
+                        <label for="addHost">地址 (Host)</label>
+                        <input type="text" id="addHost" name="host" placeholder="mc.example.com 或 192.168.1.1" required maxlength="253">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="addPort">端口</label>
+                            <input type="number" id="addPort" name="port" value="25565" min="1" max="65535" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="addProtocol">协议</label>
+                            <select id="addProtocol" name="protocol" class="inline-select">
+                                <option value="java">Java</option>
+                                <option value="bedrock">Bedrock</option>
+                                <option value="http">HTTP(s)</option>
+                                <option value="tcp">TCP</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="addGroup">分组</label>
+                        <select id="addGroup" name="group_id" class="inline-select">
+                            <option value="">未分组</option>
+                            {% for g in groups %}
+                            <option value="{{ g.id }}">{{ g.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <label class="checkbox-label">
+                        <input type="checkbox" name="show_players" checked>
+                        显示在线玩家名
+                    </label>
+                    <button type="submit" class="btn btn-sm btn-primary">
+                        <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>添加</span>
+                    </button>
+                    <p class="hint">直接使用原生 SLP 协议与 MC 服务器通信，不调用任何第三方 API。</p>
+                </form>
+            </section>
+
+            <section class="sheet-section" id="settingsGroups">
+                <h3 class="sheet-section-title">服务器分组</h3>
+                <form class="inline-form-row" method="POST" action="{{ url_for('group_add') }}">
+                    {{ csrf_input() }}
+                    <input type="text" name="name" placeholder="新分组名称" maxlength="32" aria-label="新分组名称">
+                    <button type="submit" class="btn btn-sm btn-ghost">
+                        <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>创建</span>
+                    </button>
+                </form>
+
+                {% if groups %}
+                <ul class="group-list">
+                    {% for g in groups %}
+                    <li class="group-row">
+                        <form class="inline-form-row" method="POST" action="{{ url_for('group_rename', group_id=g.id) }}">
+                            {{ csrf_input() }}
+                            <input type="text" name="name" value="{{ g.name }}" maxlength="32" aria-label="分组名称">
+                            <button type="submit" class="btn btn-sm btn-ghost" title="保存名称">改名</button>
+                        </form>
+                        <form method="POST" action="{{ url_for('group_delete', group_id=g.id) }}"
+                              data-confirm="确定删除分组「{{ g.name }}」？其中的服务器将移至未分组。">
+                            {{ csrf_input() }}
+                            <button type="submit" class="btn btn-sm btn-ghost is-danger" aria-label="删除分组 {{ g.name }}">
+                                <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>
+                            </button>
+                        </form>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="hint">暂无分组，先创建一个吧。</p>
+                {% endif %}
+            </section>
+
+            <section class="sheet-section" id="settingsApiKey">
+                <h3 class="sheet-section-title">麦块联机 API Key</h3>
+                <p class="hint">
+                    每位用户独立绑定，仅您可使用。
+                    <a href="https://minekuai.com/account/api" target="_blank" rel="noopener noreferrer">
+                        <svg class="icon" aria-hidden="true"><use href="#i-link"/></svg>获取 API Key
+                    </a>
+                </p>
+                <form class="stack-form" method="POST" action="{{ url_for('minekuai_bind_key') }}">
+                    {{ csrf_input() }}
+                    <div class="form-group">
+                        <label for="apiKeyInput">API Key</label>
+                        <input type="text" id="apiKeyInput" name="api_key" placeholder="如：mklive_xxxxxxxxxxxx" autocomplete="off">
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-primary">
+                        <svg class="icon" aria-hidden="true"><use href="#i-save"/></svg><span>保存 / 绑定</span>
+                    </button>
+                    <p class="hint">留空提交则清除已绑定的密钥；密钥仅保存在本机数据库。</p>
+                </form>
+            </section>
+
+            <section class="sheet-section" id="settingsSort">
+                <h3 class="sheet-section-title">服务器排序</h3>
+                <p class="hint">按自定义顺序排列服务器列表，保存后立即生效。</p>
+                <button type="button" class="btn btn-sm btn-ghost" id="sortBtn">
+                    <svg class="icon" aria-hidden="true"><use href="#i-list"/></svg><span>修改排序</span>
+                </button>
+            </section>
+        </div>
+    </aside>
+</div>

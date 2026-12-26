@@ -1,0 +1,22 @@
+{# 顶部提示横幅：整页与 PJAX 局部替换共用 #}
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flash-banner-container">
+{% for category, message in messages %}
+<div class="flash-banner flash-banner-{{ category }}">
+    <span class="flash-banner-icon">
+        {% if category == 'success' %}<svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
+        {% elif category == 'error' %}<svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+        {% elif category == 'warning' %}<svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+        {% else %}<svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>
+        {% endif %}
+    </span>
+    <span class="flash-banner-text">{{ message }}</span>
+    <button type="button" class="flash-banner-close" data-banner-close aria-label="关闭提示">
+        <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+    </button>
+</div>
+{% endfor %}
+</div>
+{% endif %}
+{% endwith %}

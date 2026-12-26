@@ -1,0 +1,24 @@
+{# 图表 slide-over：宽屏 480px 右侧抽屉，移动端全屏 sheet #}
+<div class="sheet-overlay hidden" id="chartOverlay">
+    <aside class="sheet sheet-right" role="dialog" aria-modal="true" aria-labelledby="chartSheetTitle">
+        <header class="sheet-head">
+            <div class="sheet-head-text">
+                <h2 id="chartSheetTitle">状态历史</h2>
+                <p class="sheet-sub" id="chartSheetSub">最近 60 次采集</p>
+            </div>
+            <button type="button" class="icon-btn" data-close-sheet="chart" aria-label="关闭图表">
+                <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+            </button>
+        </header>
+        <div class="sheet-body chart-sheet-body">
+            <div class="chart-canvas-wrap" id="chartCanvasWrap">
+                <canvas id="serverChart" role="img" aria-label="服务器在线人数与延迟历史曲线"></canvas>
+            </div>
+            <p class="chart-empty hidden" id="chartEmpty">暂无历史数据，后台采集启动后会自动记录。</p>
+            <div class="chart-legend">
+                <span><i class="legend-dot is-online"></i>在线人数</span>
+                <span><i class="legend-dot is-latency"></i>延迟 (ms)</span>
+            </div>
+        </div>
+    </aside>
+</div>
